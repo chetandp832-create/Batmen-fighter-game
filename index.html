@@ -1,0 +1,2968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BATMAN: GOTHAM TOWER 3D</title>
+  <style>
+    /* =========================================================================
+       1. BASE RESET & FULL-SCREEN 3D VIEWPORT (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050914;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
+    }
+
+    #tower-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Subtle Corner Badge Showing 1000 LVLS */
+    #lvls-corner-badge {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #facc15;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* =========================================================================
+       2. START OVERLAY OVER LIVE 3D INTERIOR TOWER SCENE
+       ========================================================================= */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(5, 9, 20, 0.25);
+      pointer-events: auto;
+      transition: opacity 0.15s ease;
+    }
+
+    #start-overlay.dismissed {
+      display: none !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+
+    .start-panel {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(9, 13, 22, 0.82);
+      border: 1.5px solid rgba(250, 204, 21, 0.6);
+      border-radius: 18px;
+      padding: 15px 17px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .start-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-main {
+      font-size: clamp(19px, 3.6vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      line-height: 1.05;
+    }
+
+    .title-main span {
+      color: #facc15;
+    }
+
+    .title-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    #btn-start {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 2px solid #fef08a;
+      background: linear-gradient(90deg, #facc15, #f97316, #dc2626);
+      color: #090d16;
+      font-size: clamp(16px, 2.8vw, 22px);
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.45);
+    }
+
+    #btn-start:active {
+      transform: scale(0.97);
+    }
+
+    .level-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .level-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .level-num-input {
+      width: 74px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid #facc15;
+      background: #090d16;
+      color: #fef08a;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .btn-ui {
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-ui.gold {
+      background: #facc15;
+      color: #090d16;
+      border-color: #fef08a;
+    }
+
+    .controls-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    /* =========================================================================
+       3. IN-GAME HUD, JOYSTICK & ALL FIGHTING CONTROLS
+       ========================================================================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 25;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-tag {
+      background: rgba(9, 13, 22, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .hud-tag .k {
+      color: #94a3b8;
+      font-size: 9px;
+      margin-right: 3px;
+    }
+
+    .hp-card {
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 5px 9px;
+      min-width: 145px;
+    }
+
+    .hp-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      margin-bottom: 3px;
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #hud-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      transition: width 0.1s linear;
+    }
+
+    #boss-bar {
+      position: fixed;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(320px, 64vw);
+      background: rgba(9, 13, 22, 0.88);
+      border: 1.5px solid rgba(239, 68, 68, 0.75);
+      border-radius: 10px;
+      padding: 4px 10px;
+      z-index: 25;
+    }
+
+    .boss-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fca5a5;
+      margin-bottom: 2px;
+    }
+
+    .boss-track {
+      width: 100%;
+      height: 7px;
+      background: #271216;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #hud-boss-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #dc2626, #f97316);
+    }
+
+    #banner-pop {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      background: rgba(9, 13, 22, 0.9);
+      border: 1.5px solid #facc15;
+      color: #fef08a;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    #combo-pop {
+      position: fixed;
+      top: 76px;
+      right: 12px;
+      z-index: 26;
+      background: rgba(249, 115, 22, 0.94);
+      color: #090d16;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    #sprint-pop {
+      position: fixed;
+      top: 102px;
+      right: 12px;
+      z-index: 26;
+      background: rgba(56, 189, 248, 0.92);
+      color: #090d16;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    /* 360° Camera Orbit Drag Zone */
+    #cam-orbit-zone {
+      position: fixed;
+      top: 44px;
+      left: 28%;
+      right: 0;
+      bottom: 0;
+      z-index: 12;
+      pointer-events: auto;
+    }
+
+    /* Responsive 3D Virtual Joystick */
+    #joy-base {
+      position: fixed;
+      left: 16px;
+      bottom: 22px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.38);
+      border: 2px solid rgba(250, 204, 21, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 24;
+      pointer-events: auto;
+    }
+
+    #joy-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(250, 204, 21, 0.58);
+      border: 2px solid #fef08a;
+      pointer-events: none;
+    }
+
+    /* Action Buttons (Fist, Kick, Jump, Sprint, Guns, Reload, Medkit, Cam) */
+    .c-btn {
+      position: fixed;
+      z-index: 25;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .c-btn:active, .c-btn.on {
+      transform: scale(0.93);
+      border-color: #facc15;
+    }
+
+    .c-btn .ico {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .c-btn .lbl {
+      font-size: 8px;
+      letter-spacing: 0.35px;
+      margin-top: 2px;
+    }
+
+    #btn-fist {
+      right: 22px;
+      bottom: 26px;
+      width: 68px;
+      height: 68px;
+      background: linear-gradient(135deg, #f97316, #dc2626);
+      border-color: #fef08a;
+    }
+
+    #btn-kick {
+      right: 98px;
+      bottom: 24px;
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #090d16;
+    }
+
+    #btn-jump {
+      right: 164px;
+      bottom: 34px;
+      width: 52px;
+      height: 52px;
+    }
+
+    #btn-sprint {
+      right: 98px;
+      bottom: 90px;
+      width: 52px;
+      height: 52px;
+      border-color: #38bdf8;
+    }
+
+    #btn-sprint.on {
+      background: rgba(14, 165, 233, 0.45);
+      color: #fef08a;
+    }
+
+    #btn-gun-fire {
+      right: 24px;
+      bottom: 102px;
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+    }
+
+    #btn-gun-switch {
+      right: 158px;
+      bottom: 94px;
+      width: 48px;
+      height: 48px;
+      border-color: #c084fc;
+    }
+
+    #btn-gun-rld {
+      right: 88px;
+      bottom: 150px;
+      width: 44px;
+      height: 44px;
+    }
+
+    #btn-medkit {
+      left: 142px;
+      bottom: 24px;
+      width: 48px;
+      height: 48px;
+      border-color: #4ade80;
+    }
+
+    #btn-cam-spin {
+      left: 142px;
+      bottom: 80px;
+      width: 48px;
+      height: 48px;
+      border-color: #38bdf8;
+    }
+
+    .gun-readout {
+      position: fixed;
+      right: 20px;
+      bottom: 164px;
+      z-index: 25;
+      background: rgba(9, 13, 22, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 10px;
+      padding: 4px 8px;
+      text-align: right;
+      font-size: 10px;
+      font-weight: 900;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       4. PAUSE / VICTORY / DEFEAT MODAL
+       ========================================================================= */
+    #modal-box {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 9, 20, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1.5px solid rgba(250, 204, 21, 0.6);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .m-stat {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .m-stat .lbl {
+      font-size: 9px;
+      color: #94a3b8;
+      font-weight: 800;
+    }
+
+    .m-stat .val {
+      font-size: 16px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 60fps Software 3D Multi-Floor Gotham Tower Canvas -->
+  <canvas id="tower-canvas"></canvas>
+
+  <!-- Subtle Corner Badge -->
+  <div id="lvls-corner-badge">1000 LVLS</div>
+
+  <!-- =========================================================================
+       START OVERLAY OVER LIVE 3D BUILDING INTERIOR SCENE
+       ========================================================================= -->
+  <div id="start-overlay">
+    <div class="start-panel">
+      <div class="start-head">
+        <div>
+          <div class="title-main">BATMAN: <span>GOTHAM TOWER 3D</span></div>
+          <div class="title-sub">Multi-Floor 3D Building • Balconies &amp; Stairs • 1,000 Levels</div>
+        </div>
+        <button id="btn-start-sound" type="button" class="btn-ui">🔊 SFX: ON</button>
+      </div>
+
+      <button id="btn-start" type="button">▶ ENTER TOWER</button>
+
+      <div class="level-bar">
+        <span>LEVEL (1–1000): <strong id="start-prog-txt" style="color:#4ade80;">LV 1</strong></span>
+        <div class="level-box">
+          <input id="start-lv-input" type="number" min="1" max="1000" value="1" class="level-num-input" />
+          <button id="btn-start-jump" type="button" class="btn-ui gold">GO</button>
+        </div>
+      </div>
+
+      <div class="controls-note">
+        <span>Move: Joystick / WASD / Arrows • Sprint: Shift / SPRINT • Jump: Space / JUMP</span>
+        <span>Fist: J/Z • Kick: K/X • Gun: L/F (Switch: G) • Cam: Drag / Q,E / CAM</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       IN-GAME HUD, JOYSTICK & ALL FIGHTING BUTTONS
+       ========================================================================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-row">
+        <div class="hp-card">
+          <div class="hp-top">
+            <span style="color:#facc15;">BATMAN HP</span>
+            <span id="hud-hp-txt">160 / 160</span>
+          </div>
+          <div class="hp-track"><div id="hud-hp-fill"></div></div>
+        </div>
+        <div class="hud-tag"><span class="k">FLR</span><span id="hud-flr" style="color:#4ade80;">1/6</span></div>
+        <div class="hud-tag"><span class="k">FOES</span><span id="hud-foes" style="color:#f87171;">0</span></div>
+        <div class="hud-tag"><span class="k">LV</span><span id="hud-lv" style="color:#facc15;">1/1000</span></div>
+        <div class="hud-tag"><span class="k">PTS</span><span id="hud-pts" style="color:#38bdf8;">0</span></div>
+      </div>
+
+      <div class="hud-row">
+        <button id="btn-hud-sound" type="button" class="btn-ui">🔊</button>
+        <button id="btn-hud-pause" type="button" class="btn-ui">II</button>
+      </div>
+    </div>
+
+    <!-- Hell-Knight Boss Bar -->
+    <div id="boss-bar" class="hidden">
+      <div class="boss-head">
+        <span>HELL-KNIGHT BOSS</span>
+        <span id="hud-boss-txt">320 / 320</span>
+      </div>
+      <div class="boss-track"><div id="hud-boss-fill"></div></div>
+    </div>
+
+    <div id="banner-pop" class="hidden"></div>
+    <div id="combo-pop" class="hidden"></div>
+    <div id="sprint-pop" class="hidden">SPRINTING</div>
+
+    <!-- 360° Camera Orbit Drag Zone -->
+    <div id="cam-orbit-zone"></div>
+
+    <!-- Left 3D Joystick -->
+    <div id="joy-base"><div id="joy-knob"></div></div>
+
+    <!-- Left Secondary Buttons -->
+    <button id="btn-medkit" type="button" class="c-btn">
+      <span class="ico" style="color:#4ade80;">✚</span><span id="hud-med-txt" class="lbl">MED(2)</span>
+    </button>
+    <button id="btn-cam-spin" type="button" class="c-btn">
+      <span class="ico" style="color:#38bdf8;">↻</span><span class="lbl">CAM</span>
+    </button>
+
+    <!-- Gun & Ammo Display -->
+    <div class="gun-readout">
+      <div id="hud-weapon-name" style="color:#38bdf8;">BAT-RIFLE</div>
+      <div id="hud-weapon-ammo" style="font-size:12px;color:#f8fafc;">24 / 120</div>
+    </div>
+
+    <!-- Right Combat Buttons -->
+    <button id="btn-gun-rld" type="button" class="c-btn">
+      <span class="ico">↻</span><span class="lbl">RLD</span>
+    </button>
+    <button id="btn-gun-switch" type="button" class="c-btn">
+      <span class="ico" style="color:#e879f9;">⇄</span><span class="lbl">GUN</span>
+    </button>
+    <button id="btn-gun-fire" type="button" class="c-btn">
+      <span class="ico">🔫</span><span class="lbl">FIRE</span>
+    </button>
+    <button id="btn-sprint" type="button" class="c-btn">
+      <span class="ico" style="color:#38bdf8;">⚡</span><span class="lbl">SPRINT</span>
+    </button>
+    <button id="btn-jump" type="button" class="c-btn">
+      <span class="ico">⤴</span><span class="lbl">JUMP</span>
+    </button>
+    <button id="btn-kick" type="button" class="c-btn">
+      <span class="ico">🦶</span><span class="lbl">KICK</span>
+    </button>
+    <button id="btn-fist" type="button" class="c-btn">
+      <span class="ico">👊</span><span class="lbl">FIST</span>
+    </button>
+  </div>
+
+  <!-- =========================================================================
+       PAUSE / VICTORY / DEFEAT MODAL
+       ========================================================================= -->
+  <div id="modal-box" class="hidden">
+    <div class="modal-card">
+      <div id="modal-title" style="font-size:22px;font-weight:900;color:#facc15;">PAUSED</div>
+      <div id="modal-sub" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Gotham Tower Interior</div>
+
+      <div class="modal-stats">
+        <div class="m-stat"><div class="lbl">LEVEL</div><div id="m-lv" class="val" style="color:#facc15;">1/1000</div></div>
+        <div class="m-stat"><div class="lbl">SCORE</div><div id="m-pts" class="val" style="color:#4ade80;">0</div></div>
+        <div class="m-stat"><div class="lbl">KOs</div><div id="m-ko" class="val" style="color:#38bdf8;">0</div></div>
+      </div>
+
+      <div class="level-bar">
+        <span>LEVEL (1–1000):</span>
+        <div class="level-box">
+          <input id="modal-lv-input" type="number" min="1" max="1000" value="1" class="level-num-input" />
+          <button id="btn-modal-jump" type="button" class="btn-ui gold">GO</button>
+        </div>
+      </div>
+
+      <div class="modal-btns">
+        <button id="btn-modal-main" type="button" class="btn-ui gold" style="flex:1;padding:10px;font-size:13px;">RESUME</button>
+        <button id="btn-modal-reset" type="button" class="btn-ui" style="padding:10px 12px;">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. SAFE NUMERIC & 1,000-LEVEL PROGRESS HELPERS
+    // =========================================================================
+    function nVal(v, fb) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fb;
+    }
+
+    function clampLv(lv) {
+      const n = Math.floor(nVal(lv, 1));
+      if (n < 1) return 1;
+      if (n > 1000) return 1000;
+      return n;
+    }
+
+    function elById(id) {
+      try {
+        return document.getElementById(id);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setTxt(id, val) {
+      try {
+        const el = elById(id);
+        if (el) el.textContent = String(val);
+      } catch (e) {}
+    }
+
+    function setVis(id, show) {
+      try {
+        const el = elById(id);
+        if (el) el.classList.toggle('hidden', !Boolean(show));
+      } catch (e) {}
+    }
+
+    const SAVE_KEY = 'batman_gotham_tower_3d_save_v1';
+    const progress = {
+      currentLevel: 1,
+      unlockedLevel: 1
+    };
+
+    function loadProgress() {
+      try {
+        if (window.localStorage) {
+          const raw = window.localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d && typeof d === 'object') {
+              progress.currentLevel = clampLv(d.currentLevel);
+              progress.unlockedLevel = Math.max(progress.currentLevel, clampLv(d.unlockedLevel));
+            }
+          }
+        }
+      } catch (e) {}
+      syncLevelBoxes();
+    }
+
+    function saveProgress() {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+        }
+      } catch (e) {}
+      syncLevelBoxes();
+    }
+
+    function syncLevelBoxes() {
+      setTxt('start-prog-txt', `LV ${progress.currentLevel} (Max ${progress.unlockedLevel})`);
+      setTxt('btn-start', `▶ ENTER TOWER • LV ${progress.currentLevel}`);
+      const a = elById('start-lv-input');
+      const b = elById('modal-lv-input');
+      if (a) a.value = String(progress.currentLevel);
+      if (b) b.value = String(progress.currentLevel);
+    }
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO SOUND EFFECTS (NO EXTERNAL AUDIO URLS)
+    // =========================================================================
+    const SFX = {
+      ctx: null,
+      muted: false,
+      ensure() {
+        if (this.muted) return null;
+        try {
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(function () {});
+          }
+          return this.ctx;
+        } catch (e) {
+          return null;
+        }
+      },
+      tone(fStart, fEnd, dur, wave, vol) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const now = nVal(ctx.currentTime, 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave || 'triangle';
+          osc.frequency.setValueAtTime(Math.max(35, nVal(fStart, 220)), now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, nVal(fEnd, 70)), now + Math.max(0.02, nVal(dur, 0.1)));
+          gain.gain.setValueAtTime(Math.min(0.26, Math.max(0.01, nVal(vol, 0.13))), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.02, nVal(dur, 0.1)));
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + Math.max(0.03, nVal(dur, 0.1) + 0.01));
+        } catch (e) {}
+      },
+      noise(dur, cutFreq, vol) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const now = nVal(ctx.currentTime, 0);
+          const sr = Math.max(8000, nVal(ctx.sampleRate, 22050));
+          const len = Math.max(64, Math.floor(sr * Math.max(0.02, nVal(dur, 0.1))));
+          const buf = ctx.createBuffer(1, len, sr);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / Math.max(1, len * 0.34));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.max(120, nVal(cutFreq, 1600)), now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(Math.min(0.26, Math.max(0.01, nVal(vol, 0.14))), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.02, nVal(dur, 0.1)));
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      },
+      strike(isKick, stage) {
+        if (stage >= 3) {
+          this.noise(0.18, 920, 0.22);
+          this.tone(isKick ? 190 : 240, 44, 0.2, 'sawtooth', 0.19);
+        } else {
+          this.noise(0.1, isKick ? 1200 : 1600, 0.16);
+          this.tone(isKick ? 185 : 260, 65, 0.1, 'triangle', 0.15);
+        }
+      },
+      gunShot(heavy) {
+        this.noise(heavy ? 0.16 : 0.11, heavy ? 1700 : 2500, heavy ? 0.21 : 0.17);
+        this.tone(heavy ? 240 : 340, heavy ? 42 : 60, heavy ? 0.14 : 0.08, 'sawtooth', heavy ? 0.16 : 0.12);
+      },
+      reload() {
+        this.tone(540, 820, 0.07, 'square', 0.08);
+        setTimeout(() => this.tone(820, 980, 0.07, 'square', 0.08), 75);
+      },
+      jump() {
+        this.tone(190, 430, 0.11, 'sine', 0.11);
+      },
+      ko() {
+        this.tone(360, 105, 0.18, 'triangle', 0.14);
+      },
+      hurt() {
+        this.tone(155, 62, 0.14, 'sawtooth', 0.15);
+      },
+      clear() {
+        this.tone(440, 554, 0.1, 'triangle', 0.14);
+        setTimeout(() => this.tone(554, 659, 0.1, 'triangle', 0.14), 105);
+        setTimeout(() => this.tone(659, 880, 0.22, 'triangle', 0.16), 210);
+      }
+    };
+
+    // =========================================================================
+    // 2. MULTI-FLOOR 3D GOTHAM TOWER GEOMETRY, STAIRS & BALCONIES
+    // =========================================================================
+    const MAX_LEVEL = 1000;
+    const TOWER_HALF_X = 22;
+    const TOWER_HALF_Z = 18;
+    const FLOOR_HEIGHT = 6.2;
+
+    const GUN_TYPES = [
+      { id: 'rifle', name: 'BAT-RIFLE', dmg: 32, fireCd: 0.18, magMax: 24, reserveMax: 120, heavy: false, color: '#38bdf8' },
+      { id: 'blaster', name: 'HEAVY BLASTER', dmg: 54, fireCd: 0.34, magMax: 12, reserveMax: 72, heavy: true, color: '#e879f9' }
+    ];
+
+    let floors = [];
+    let stairsList = [];
+    let balconies = [];
+    let interiorWalls = [];
+    let crates = [];
+    let pickups = [];
+    let enemies = [];
+    let bullets = [];
+    let sparks = [];
+    let popups = [];
+    let rings = [];
+
+    const batman = {
+      x: 0,
+      y: 0,
+      z: 10,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: 0,
+      grounded: true,
+      onStairs: false,
+      lastStairFloor: -1,
+      hp: 160,
+      maxHp: 160,
+      medkits: 2,
+      invuln: 0,
+      sprinting: false,
+      atkType: 'none',
+      atkStage: 0,
+      atkTimer: 0,
+      atkDur: 0.24,
+      atkCd: 0,
+      combo: 0,
+      comboTimer: 0,
+      gunIndex: 0,
+      gunState: [
+        { mag: 24, reserve: 120 },
+        { mag: 12, reserve: 72 }
+      ],
+      reloading: false,
+      reloadTimer: 0,
+      fireCd: 0,
+      muzzleTimer: 0,
+      runPhase: 0,
+      speedRatio: 0,
+      dustTimer: 0
+    };
+
+    const session = {
+      active: false,
+      paused: false,
+      over: false,
+      won: false,
+      level: 1,
+      floorCount: 6,
+      currentFloor: 1,
+      score: 0,
+      kos: 0,
+      camYaw: 0,
+      camPitch: 0.22,
+      camDist: 10.5,
+      shake: 0,
+      freeze: 0
+    };
+
+    function sanitizeNumbers() {
+      const maxTowerY = (session.floorCount + 2) * FLOOR_HEIGHT;
+      batman.x = Math.max(-TOWER_HALF_X + 1.1, Math.min(TOWER_HALF_X - 1.1, nVal(batman.x, 0)));
+      batman.y = Math.max(0, Math.min(maxTowerY, nVal(batman.y, 0)));
+      batman.z = Math.max(-TOWER_HALF_Z + 1.1, Math.min(TOWER_HALF_Z - 1.1, nVal(batman.z, 10)));
+      batman.vx = Math.max(-45, Math.min(45, nVal(batman.vx, 0)));
+      batman.vy = Math.max(-45, Math.min(45, nVal(batman.vy, 0)));
+      batman.vz = Math.max(-45, Math.min(45, nVal(batman.vz, 0)));
+      batman.yaw = nVal(batman.yaw, 0);
+      batman.maxHp = Math.max(60, nVal(batman.maxHp, 160));
+      batman.hp = Math.max(0, Math.min(batman.maxHp, nVal(batman.hp, 160)));
+      session.camYaw = nVal(session.camYaw, 0);
+      session.camPitch = Math.max(0.05, Math.min(0.55, nVal(session.camPitch, 0.22)));
+      session.camDist = Math.max(5.5, Math.min(20, nVal(session.camDist, 10.5)));
+      session.shake = Math.max(0, Math.min(18, nVal(session.shake, 0)));
+      session.freeze = Math.max(0, Math.min(0.2, nVal(session.freeze, 0)));
+    }
+
+    function buildGothamTower(lv) {
+      const lvl = clampLv(lv);
+      session.level = lvl;
+      session.floorCount = 5 + ((lvl - 1) % 3); // 5 to 7 connected floors
+
+      floors = [];
+      stairsList = [];
+      balconies = [];
+      interiorWalls = [];
+      crates = [];
+      pickups = [];
+
+      for (let f = 0; f < session.floorCount; f++) {
+        const yLevel = f * FLOOR_HEIGHT;
+        floors.push({
+          index: f,
+          y: yLevel,
+          minX: -TOWER_HALF_X,
+          maxX: TOWER_HALF_X,
+          minZ: -TOWER_HALF_Z,
+          maxZ: TOWER_HALF_Z
+        });
+
+        // Open-edge balcony gallery on every upper floor
+        if (f > 0) {
+          balconies.push({
+            floorIndex: f,
+            y: yLevel,
+            minX: -12,
+            maxX: 12,
+            minZ: -TOWER_HALF_Z,
+            maxZ: -8.5
+          });
+        }
+
+        // Interior partition walls with wide central archway so movement & combat stay smooth
+        if (f < session.floorCount - 1) {
+          interiorWalls.push({
+            floorIndex: f,
+            y: yLevel,
+            minX: -TOWER_HALF_X,
+            maxX: -5.2,
+            minZ: -1.1,
+            maxZ: 1.1,
+            h: 3.4
+          });
+          interiorWalls.push({
+            floorIndex: f,
+            y: yLevel,
+            minX: 5.2,
+            maxX: TOWER_HALF_X,
+            minZ: -1.1,
+            maxZ: 1.1,
+            h: 3.4
+          });
+        }
+
+        // Staircase (sidi) connecting floor f up to floor f + 1 (alternating left/right sides)
+        // Includes bottom and top landing platforms so climbing is rock-solid and never slips
+        if (f < session.floorCount - 1) {
+          const leftSide = f % 2 === 0;
+          const sxCenter = leftSide ? -15.5 : 15.5;
+          stairsList.push({
+            fromFloor: f,
+            yStart: yLevel,
+            yEnd: yLevel + FLOOR_HEIGHT,
+            minX: sxCenter - 3.0,
+            maxX: sxCenter + 3.0,
+            zBottomLanding: 10.6,
+            zLow: 8.6,
+            zHigh: -7.4,
+            zTopLanding: -9.8,
+            stepCount: 16
+          });
+        }
+
+        // Cover crates & tactical pickups on each floor
+        const crateX = f % 2 === 0 ? -5.5 : 5.5;
+        const crateZ = f % 2 === 0 ? -5.5 : 6.0;
+        crates.push({
+          floorIndex: f,
+          x: crateX,
+          y: yLevel,
+          z: crateZ,
+          w: 2.0,
+          d: 2.0,
+          h: 1.6,
+          hp: 45,
+          broken: false,
+          drop: f % 2 === 0 ? 'medkit' : 'ammo'
+        });
+      }
+    }
+
+    function getSupportFloorY(x, z, curY) {
+      let bestY = 0;
+      const tol = 1.85;
+      for (let i = 0; i < floors.length; i++) {
+        const fy = floors[i].y;
+        if (curY + tol >= fy && fy >= bestY) {
+          bestY = fy;
+        }
+      }
+      return bestY;
+    }
+
+    function isEnemyVisibleOnCurrentFloor(en) {
+      if (!en || !en.alive) return false;
+      const curFlrIdx = Math.max(0, Math.min(session.floorCount - 1, session.currentFloor - 1));
+      const enFlrIdx = Math.max(0, Math.min(session.floorCount - 1, Math.round(nVal(en.y, 0) / FLOOR_HEIGHT)));
+      if (enFlrIdx !== curFlrIdx) return false;
+      // Hide upper-floor foes until Batman actually reaches that floor deck or climbs near the top landing
+      if (enFlrIdx > 0 && batman.y < enFlrIdx * FLOOR_HEIGHT - 0.65) {
+        return false;
+      }
+      return true;
+    }
+
+    function getStairStateAt(x, z, curY) {
+      for (let i = 0; i < stairsList.length; i++) {
+        const st = stairsList[i];
+        if (x >= st.minX && x <= st.maxX) {
+          const zMin = Math.min(st.zLow, st.zTopLanding) - 0.9;
+          const zMax = Math.max(st.zBottomLanding, st.zLow) + 0.9;
+          if (z >= zMin && z <= zMax) {
+            if (curY >= st.yStart - 1.5 && curY <= st.yEnd + 1.45) {
+              if (z >= st.zLow) {
+                // Bottom entry landing on lower floor
+                return { active: true, onLanding: true, targetY: st.yStart, fromFloor: st.fromFloor };
+              }
+              if (z <= st.zHigh) {
+                // Top exit landing safely onto upper floor deck
+                return { active: true, onLanding: true, targetY: st.yEnd, fromFloor: st.fromFloor };
+              }
+              const span = Math.max(0.1, st.zLow - st.zHigh);
+              const t = Math.max(0, Math.min(1, (st.zLow - z) / span));
+              return {
+                active: true,
+                onLanding: false,
+                targetY: st.yStart + t * (st.yEnd - st.yStart),
+                fromFloor: st.fromFloor
+              };
+            }
+          }
+        }
+      }
+      return { active: false, onLanding: false, targetY: 0, fromFloor: -1 };
+    }
+
+    function blocksXZ(x, z, y, r) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return true;
+      for (let i = 0; i < interiorWalls.length; i++) {
+        const w = interiorWalls[i];
+        if (Math.abs(nVal(y, 0) - w.y) < 2.2) {
+          if (x + r > w.minX && x - r < w.maxX && z + r > w.minZ && z - r < w.maxZ) {
+            return true;
+          }
+        }
+      }
+      for (let i = 0; i < crates.length; i++) {
+        const c = crates[i];
+        if (!c || c.broken) continue;
+        if (Math.abs(nVal(y, 0) - c.y) < 1.5) {
+          if (Math.abs(x - c.x) < c.w * 0.5 + r && Math.abs(z - c.z) < c.d * 0.5 + r) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function spawnTowerEnemies(lv) {
+      enemies = [];
+      const hpScale = 1 + Math.min(5.0, (lv - 1) * 0.016);
+      const dmgScale = 1 + Math.min(2.4, (lv - 1) * 0.007);
+      const kinds = ['ghoul', 'assassin', 'knight'];
+
+      for (let f = 1; f < session.floorCount; f++) {
+        const isTopBossFloor = f === session.floorCount - 1;
+        const countOnFloor = isTopBossFloor ? 3 : 2;
+        const fy = f * FLOOR_HEIGHT;
+
+        for (let k = 0; k < countOnFloor; k++) {
+          const isBoss = isTopBossFloor && k === countOnFloor - 1;
+          const kind = isBoss ? 'hellknight' : kinds[(lv + f + k) % kinds.length];
+          const ex = (k === 0 ? -7.5 : 7.5) + (isBoss ? -5.5 : 0);
+          const ez = isBoss ? -11.5 : -4.5 + k * 4.5;
+          const baseHp = isBoss ? 320 : (kind === 'knight' ? 125 : (kind === 'assassin' ? 92 : 70));
+          const maxHp = Math.round(baseHp * hpScale);
+
+          enemies.push({
+            id: `EN_${f}_${k}`,
+            kind: kind,
+            floorIndex: f,
+            x: ex,
+            y: fy,
+            z: ez,
+            yaw: 0,
+            vx: 0,
+            vz: 0,
+            scale: isBoss ? 1.26 : (kind === 'knight' ? 1.08 : 1.0),
+            hp: maxHp,
+            maxHp: maxHp,
+            dmgMult: dmgScale,
+            alive: true,
+            flash: 0,
+            stagger: 0,
+            atkCd: 0.75 + Math.random() * 0.85,
+            atkAnim: 0,
+            stride: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      setTxt('hud-flr', `1/${session.floorCount}`);
+      showBanner(`LEVEL ${lv} • ${session.floorCount} FLOORS & BALCONIES`);
+    }
+
+    function dismissStartNow() {
+      try {
+        const ov = elById('start-overlay');
+        if (ov) {
+          ov.classList.add('dismissed');
+          ov.style.display = 'none';
+          ov.style.pointerEvents = 'none';
+          ov.style.opacity = '0';
+        }
+        setVis('hud', true);
+        setVis('modal-box', false);
+      } catch (e) {}
+    }
+
+    function startTowerLevel(targetLv) {
+      dismissStartNow();
+      try {
+        try { SFX.ensure(); } catch (err) {}
+
+        const lv = clampLv(targetLv);
+        progress.currentLevel = lv;
+        if (lv > progress.unlockedLevel) progress.unlockedLevel = lv;
+        saveProgress();
+
+        buildGothamTower(lv);
+        spawnTowerEnemies(lv);
+
+        bullets = [];
+        sparks = [];
+        popups = [];
+        rings = [];
+
+        batman.x = 0;
+        batman.y = 0;
+        batman.z = 11.5;
+        batman.vx = 0;
+        batman.vy = 0;
+        batman.vz = 0;
+        batman.yaw = 0;
+        batman.grounded = true;
+        batman.onStairs = false;
+        batman.lastStairFloor = -1;
+        batman.maxHp = 160 + Math.min(100, Math.floor((lv - 1) * 0.3));
+        batman.hp = batman.maxHp;
+        batman.medkits = 2;
+        batman.invuln = 0;
+        batman.sprinting = false;
+        batman.atkType = 'none';
+        batman.atkStage = 0;
+        batman.atkTimer = 0;
+        batman.atkCd = 0;
+        batman.combo = 0;
+        batman.comboTimer = 0;
+        batman.gunIndex = 0;
+        batman.gunState = [
+          { mag: GUN_TYPES[0].magMax, reserve: GUN_TYPES[0].reserveMax },
+          { mag: GUN_TYPES[1].magMax, reserve: GUN_TYPES[1].reserveMax }
+        ];
+        batman.reloading = false;
+        batman.reloadTimer = 0;
+        batman.fireCd = 0;
+        batman.muzzleTimer = 0;
+        batman.runPhase = 0;
+        batman.speedRatio = 0;
+
+        session.currentFloor = 1;
+        session.camYaw = 0;
+        session.camPitch = 0.22;
+        session.camDist = 10.5;
+        session.shake = 0;
+        session.freeze = 0;
+        session.over = false;
+        session.won = false;
+        session.paused = false;
+        session.active = true;
+
+        syncHud();
+        renderTower3D();
+      } catch (e) {
+        session.active = true;
+        session.paused = false;
+        session.over = false;
+      }
+    }
+
+    function onStartPressed(ev) {
+      if (ev && typeof ev.stopPropagation === 'function') {
+        try { ev.stopPropagation(); } catch (e) {}
+      }
+      startTowerLevel(progress.currentLevel);
+    }
+
+    // =========================================================================
+    // 3. COMBAT (4-HIT FIST COMBO, 3-HIT KICK COMBO, GUNS, SPRINT, JUMP, MED)
+    // =========================================================================
+    function showBanner(text) {
+      try {
+        const el = elById('banner-pop');
+        if (!el) return;
+        el.textContent = String(text);
+        el.classList.remove('hidden');
+        clearTimeout(showBanner._t);
+        showBanner._t = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 2100);
+      } catch (e) {}
+    }
+
+    function spawnPopup(x, y, z, txt, col) {
+      popups.push({
+        x: nVal(x, 0),
+        y: nVal(y, 1.6),
+        z: nVal(z, 0),
+        txt: String(txt),
+        col: col || '#facc15',
+        life: 0.72
+      });
+    }
+
+    function spawnSparks(x, y, z, col, count) {
+      const n = Math.max(1, Math.min(24, Math.floor(nVal(count, 6))));
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 6.5;
+        sparks.push({
+          x: nVal(x, 0),
+          y: nVal(y, 1.1),
+          z: nVal(z, 0),
+          vx: Math.cos(a) * spd,
+          vy: 2 + Math.random() * 4.5,
+          vz: Math.sin(a) * spd,
+          col: col,
+          sz: 3 + Math.random() * 2.5,
+          life: 0.24 + Math.random() * 0.18
+        });
+      }
+    }
+
+    function findTargetEnemy(maxD) {
+      let best = null;
+      let bestDist = nVal(maxD, 12);
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        if (!isEnemyVisibleOnCurrentFloor(en)) continue;
+        const d = Math.hypot(en.x - batman.x, en.z - batman.z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = en;
+        }
+      }
+      return best;
+    }
+
+    function triggerFistOrKick(kind) {
+      if (!session.active) {
+        startTowerLevel(progress.currentLevel);
+        return;
+      }
+      if (session.paused || session.over || batman.atkCd > 0) return;
+
+      const maxStage = kind === 'kick' ? 3 : 4;
+      if (batman.comboTimer > 0 && batman.atkType === kind) {
+        batman.atkStage = (batman.atkStage % maxStage) + 1;
+      } else {
+        batman.atkStage = 1;
+      }
+
+      batman.atkType = kind;
+      batman.combo = batman.comboTimer > 0 ? batman.combo + 1 : 1;
+      batman.comboTimer = 1.35;
+
+      const stg = batman.atkStage;
+      const finisher = stg === maxStage;
+      batman.atkDur = finisher ? 0.32 : 0.22;
+      batman.atkTimer = batman.atkDur;
+      batman.atkCd = finisher ? 0.34 : 0.2;
+
+      const target = findTargetEnemy(4.8);
+      if (target) {
+        batman.yaw = Math.atan2(-(target.x - batman.x), -(target.z - batman.z));
+      }
+
+      const fx = -Math.sin(batman.yaw);
+      const fz = -Math.cos(batman.yaw);
+      batman.vx = fx * (finisher ? 11 : 7);
+      batman.vz = fz * (finisher ? 11 : 7);
+
+      SFX.strike(kind === 'kick', stg);
+
+      const lvScale = 1 + Math.min(2.8, (session.level - 1) * 0.011);
+      const raw = kind === 'kick'
+        ? (stg === 3 ? 62 : (stg === 2 ? 38 : 28))
+        : (stg === 4 ? 58 : (stg === 3 ? 36 : (stg === 2 ? 26 : 22)));
+      const dmg = Math.round(raw * lvScale);
+
+      rings.push({
+        x: batman.x + fx * 1.4,
+        y: batman.y + (kind === 'kick' ? 1.05 : 1.45),
+        z: batman.z + fz * 1.4,
+        col: finisher ? '#facc15' : (kind === 'kick' ? '#fb923c' : '#38bdf8'),
+        rad: finisher ? 2.1 : 1.5,
+        life: 0.22,
+        maxLife: 0.22
+      });
+
+      const reach = finisher ? 3.9 : 3.2;
+      let hitAny = false;
+
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        if (!isEnemyVisibleOnCurrentFloor(en)) continue;
+        const dx = en.x - batman.x;
+        const dz = en.z - batman.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= reach) {
+          const dot = dist > 0.01 ? ((dx / dist) * fx + (dz / dist) * fz) : 1;
+          if (dot > 0.22 || dist < 1.8) {
+            hitAny = true;
+            const kb = finisher ? 16 : (kind === 'kick' ? 11 : 7.5);
+            hitEnemy(en, dmg, fx * kb, fz * kb, finisher ? 0.45 : 0.22);
+          }
+        }
+      }
+
+      for (let i = 0; i < crates.length; i++) {
+        const cr = crates[i];
+        if (!cr || cr.broken || Math.abs(cr.y - batman.y) > 2.0) continue;
+        if (Math.hypot(cr.x - batman.x, cr.z - batman.z) <= reach + 0.5) {
+          cr.hp -= dmg;
+          spawnSparks(cr.x, cr.y + 1.0, cr.z, '#f59e0b', 7);
+          if (cr.hp <= 0) {
+            cr.broken = true;
+            pickups.push({ x: cr.x, y: cr.y, z: cr.z, type: cr.drop, active: true });
+            spawnPopup(cr.x, cr.y + 1.8, cr.z, cr.drop === 'medkit' ? '+MEDKIT' : '+AMMO', '#4ade80');
+          }
+        }
+      }
+
+      if (hitAny) {
+        session.shake = Math.max(session.shake, finisher ? 9 : 4);
+        if (finisher) session.freeze = 0.04;
+        syncComboBadge();
+      }
+      syncHud();
+    }
+
+    function fireGun() {
+      if (!session.active) {
+        startTowerLevel(progress.currentLevel);
+        return;
+      }
+      if (session.paused || session.over || batman.reloading || batman.fireCd > 0) return;
+
+      const gunDef = GUN_TYPES[batman.gunIndex] || GUN_TYPES[0];
+      const st = batman.gunState[batman.gunIndex];
+      if (!st || st.mag <= 0) {
+        reloadGun();
+        return;
+      }
+
+      st.mag -= 1;
+      batman.fireCd = gunDef.fireCd;
+      batman.muzzleTimer = 0.08;
+      SFX.gunShot(gunDef.heavy);
+
+      const locked = findTargetEnemy(26);
+      if (locked) {
+        batman.yaw = Math.atan2(-(locked.x - batman.x), -(locked.z - batman.z));
+      }
+
+      const fx = -Math.sin(batman.yaw);
+      const fz = -Math.cos(batman.yaw);
+      const sx = batman.x + fx * 1.15;
+      const sz = batman.z + fz * 1.15;
+      spawnSparks(sx, batman.y + 1.45, sz, gunDef.color, 5);
+
+      const lvScale = 1 + Math.min(2.8, (session.level - 1) * 0.011);
+      bullets.push({
+        fromPlayer: true,
+        x: sx,
+        y: batman.y + 1.45,
+        z: sz,
+        vx: fx * 44,
+        vz: fz * 44,
+        dmg: Math.round(gunDef.dmg * lvScale),
+        col: gunDef.color,
+        life: 0.72
+      });
+
+      if (st.mag === 0 && st.reserve > 0) {
+        reloadGun();
+      }
+      syncHud();
+    }
+
+    function switchGun() {
+      if (!session.active) {
+        startTowerLevel(progress.currentLevel);
+        return;
+      }
+      if (session.paused || session.over) return;
+      batman.gunIndex = (batman.gunIndex + 1) % GUN_TYPES.length;
+      batman.reloading = false;
+      const g = GUN_TYPES[batman.gunIndex];
+      showBanner(`EQUIPPED ${g.name}`);
+      syncHud();
+    }
+
+    function reloadGun() {
+      if (!session.active || session.paused || session.over || batman.reloading) return;
+      const gunDef = GUN_TYPES[batman.gunIndex] || GUN_TYPES[0];
+      const st = batman.gunState[batman.gunIndex];
+      if (!st || st.mag >= gunDef.magMax || st.reserve <= 0) return;
+      batman.reloading = true;
+      batman.reloadTimer = 1.0;
+      SFX.reload();
+      syncHud();
+    }
+
+    function healBatman() {
+      if (!session.active || session.paused || session.over) return;
+      if (batman.medkits <= 0 || batman.hp >= batman.maxHp) return;
+      batman.medkits -= 1;
+      const amt = Math.round(batman.maxHp * 0.45);
+      batman.hp = Math.min(batman.maxHp, batman.hp + amt);
+      SFX.tone(440, 760, 0.18, 'sine', 0.14);
+      spawnSparks(batman.x, batman.y + 1.2, batman.z, '#4ade80', 10);
+      spawnPopup(batman.x, batman.y + 2.3, batman.z, `+${amt} HP`, '#4ade80');
+      syncHud();
+    }
+
+    function hitEnemy(en, dmg, kx, kz, stagger) {
+      if (!en || !en.alive) return;
+      en.hp -= nVal(dmg, 10);
+      en.flash = 0.14;
+      en.vx = nVal(kx, 0);
+      en.vz = nVal(kz, 0);
+      en.stagger = Math.max(nVal(en.stagger, 0), nVal(stagger, 0.22));
+      session.score += Math.max(0, Math.round(dmg * 5));
+      spawnSparks(en.x, en.y + 1.3, en.z, '#facc15', 8);
+      spawnPopup(en.x, en.y + 2.3, en.z, `-${Math.round(dmg)}`, '#facc15');
+
+      if (en.hp <= 0 && en.alive) {
+        en.alive = false;
+        session.kos += 1;
+        session.score += en.kind === 'hellknight' ? 1500 : 250;
+        SFX.ko();
+        spawnSparks(en.x, en.y + 1.2, en.z, '#ef4444', 16);
+        if (Math.random() < 0.35) {
+          pickups.push({ x: en.x, y: en.y, z: en.z, type: Math.random() < 0.5 ? 'medkit' : 'ammo', active: true });
+        }
+      }
+    }
+
+    function hitBatman(rawDmg) {
+      if (!session.active || session.over || batman.invuln > 0) return;
+      const d = Math.max(1, nVal(rawDmg, 10));
+      batman.hp = Math.max(0, batman.hp - d);
+      batman.invuln = 0.52;
+      batman.combo = 0;
+      batman.atkStage = 0;
+      session.shake = Math.max(session.shake, 7);
+      SFX.hurt();
+      spawnSparks(batman.x, batman.y + 1.3, batman.z, '#ef4444', 8);
+      spawnPopup(batman.x, batman.y + 2.2, batman.z, `-${d}`, '#ef4444');
+      syncComboBadge();
+      syncHud();
+
+      if (batman.hp <= 0) {
+        finishSession(false);
+      }
+    }
+
+    function syncComboBadge() {
+      const el = elById('combo-pop');
+      if (!el) return;
+      if (batman.combo >= 2 && batman.comboTimer > 0) {
+        const tag = (batman.atkType === 'kick' && batman.atkStage === 3)
+          ? ' • TORNADO KICK!'
+          : (batman.atkType === 'fist' && batman.atkStage === 4 ? ' • UPPERCUT!' : '');
+        el.textContent = `${batman.combo} HIT${tag}`;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function finishSession(won) {
+      session.over = true;
+      session.active = false;
+      session.won = Boolean(won);
+      batman.sprinting = false;
+      setVis('sprint-pop', false);
+
+      if (won) {
+        SFX.clear();
+        const nextLv = Math.min(MAX_LEVEL, session.level + 1);
+        if (nextLv > progress.unlockedLevel) progress.unlockedLevel = nextLv;
+        progress.currentLevel = nextLv;
+        saveProgress();
+      }
+
+      const titleEl = elById('modal-title');
+      if (titleEl) {
+        titleEl.textContent = won
+          ? (session.level >= MAX_LEVEL ? 'ALL 1,000 LEVELS CLEARED!' : `LEVEL ${session.level} TOWER CLEARED!`)
+          : `FALLEN ON LEVEL ${session.level}`;
+        titleEl.style.color = won ? '#4ade80' : '#f87171';
+      }
+      setTxt('modal-sub', won
+        ? `Tower secured! Next: Level ${Math.min(MAX_LEVEL, session.level + 1)} / 1,000.`
+        : 'Batman fell in the tower. Ready for another assault?');
+      setTxt('m-lv', `${session.level}/1000`);
+      setTxt('m-pts', String(session.score));
+      setTxt('m-ko', String(session.kos));
+      const inp = elById('modal-lv-input');
+      if (inp) inp.value = String(won ? Math.min(MAX_LEVEL, session.level + 1) : session.level);
+      setTxt('btn-modal-main', won
+        ? (session.level >= MAX_LEVEL ? 'PLAY LEVEL 1' : `NEXT LEVEL ${session.level + 1}`)
+        : 'RETRY LEVEL');
+      setVis('modal-box', true);
+    }
+
+    // =========================================================================
+    // 4. INPUTS (3D JOYSTICK, 360° CAMERA DRAG, KEYBOARD & ACTION BUTTONS)
+    // =========================================================================
+    const keysDown = {};
+    const joy = { active: false, id: null, dx: 0, dy: 0 };
+    let gunHold = false;
+
+    function wireControls() {
+      const startBtn = elById('btn-start');
+      if (startBtn) {
+        startBtn.onclick = onStartPressed;
+        startBtn.addEventListener('click', onStartPressed);
+        startBtn.addEventListener('pointerup', onStartPressed);
+        startBtn.addEventListener('touchend', onStartPressed, { passive: true });
+      }
+
+      const startJumpBtn = elById('btn-start-jump');
+      if (startJumpBtn) {
+        startJumpBtn.onclick = function () {
+          const inp = elById('start-lv-input');
+          startTowerLevel(clampLv(inp ? inp.value : 1));
+        };
+      }
+
+      const modalJumpBtn = elById('btn-modal-jump');
+      if (modalJumpBtn) {
+        modalJumpBtn.onclick = function () {
+          const inp = elById('modal-lv-input');
+          startTowerLevel(clampLv(inp ? inp.value : 1));
+        };
+      }
+
+      const startSndBtn = elById('btn-start-sound');
+      if (startSndBtn) startSndBtn.onclick = toggleSound;
+
+      const hudSndBtn = elById('btn-hud-sound');
+      if (hudSndBtn) hudSndBtn.onclick = toggleSound;
+
+      const hudPauseBtn = elById('btn-hud-pause');
+      if (hudPauseBtn) hudPauseBtn.onclick = togglePause;
+
+      const modalMainBtn = elById('btn-modal-main');
+      if (modalMainBtn) {
+        modalMainBtn.onclick = function () {
+          if (session.over) {
+            startTowerLevel(session.won ? (session.level >= MAX_LEVEL ? 1 : session.level + 1) : session.level);
+          } else if (session.paused) {
+            togglePause();
+          }
+        };
+      }
+
+      const modalResetBtn = elById('btn-modal-reset');
+      if (modalResetBtn) {
+        modalResetBtn.onclick = function () {
+          startTowerLevel(session.level);
+        };
+      }
+
+      const camSpinBtn = elById('btn-cam-spin');
+      if (camSpinBtn) {
+        camSpinBtn.onclick = function () {
+          session.camYaw += Math.PI * 0.25;
+        };
+      }
+
+      const fistBtn = elById('btn-fist');
+      if (fistBtn) {
+        fistBtn.onclick = function () { triggerFistOrKick('fist'); };
+        fistBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          triggerFistOrKick('fist');
+        }, { passive: false });
+      }
+
+      const kickBtn = elById('btn-kick');
+      if (kickBtn) {
+        kickBtn.onclick = function () { triggerFistOrKick('kick'); };
+        kickBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          triggerFistOrKick('kick');
+        }, { passive: false });
+      }
+
+      const jumpBtn = elById('btn-jump');
+      if (jumpBtn) {
+        const doJump = function (e) {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          if (!session.active) {
+            startTowerLevel(progress.currentLevel);
+            return;
+          }
+          if (!session.paused && !session.over && (batman.grounded || batman.onStairs)) {
+            batman.vy = 11.6;
+            batman.grounded = false;
+            batman.onStairs = false;
+            SFX.jump();
+          }
+        };
+        jumpBtn.onclick = doJump;
+        jumpBtn.addEventListener('touchstart', doJump, { passive: false });
+      }
+
+      const sprintBtn = elById('btn-sprint');
+      if (sprintBtn) {
+        const doSprintToggle = function (e) {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          if (!session.active) {
+            startTowerLevel(progress.currentLevel);
+            return;
+          }
+          batman.sprinting = !batman.sprinting;
+          sprintBtn.classList.toggle('on', batman.sprinting);
+          setVis('sprint-pop', batman.sprinting);
+        };
+        sprintBtn.onclick = doSprintToggle;
+        sprintBtn.addEventListener('touchstart', doSprintToggle, { passive: false });
+      }
+
+      const gunFireBtn = elById('btn-gun-fire');
+      if (gunFireBtn) {
+        gunFireBtn.onclick = fireGun;
+        gunFireBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          gunHold = true;
+          gunFireBtn.classList.add('on');
+          fireGun();
+        }, { passive: false });
+        gunFireBtn.addEventListener('touchend', function () {
+          gunHold = false;
+          gunFireBtn.classList.remove('on');
+        });
+      }
+
+      const gunSwitchBtn = elById('btn-gun-switch');
+      if (gunSwitchBtn) {
+        gunSwitchBtn.onclick = switchGun;
+        gunSwitchBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          switchGun();
+        }, { passive: false });
+      }
+
+      const gunRldBtn = elById('btn-gun-rld');
+      if (gunRldBtn) {
+        gunRldBtn.onclick = reloadGun;
+        gunRldBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          reloadGun();
+        }, { passive: false });
+      }
+
+      const medBtn = elById('btn-medkit');
+      if (medBtn) {
+        medBtn.onclick = healBatman;
+        medBtn.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          healBatman();
+        }, { passive: false });
+      }
+
+      const jBase = elById('joy-base');
+      const jKnob = elById('joy-knob');
+
+      function updateJoy(cx, cy) {
+        if (!jBase || !jKnob) return;
+        const r = jBase.getBoundingClientRect();
+        const midX = r.left + r.width * 0.5;
+        const midY = r.top + r.height * 0.5;
+        const maxR = Math.max(12, r.width * 0.36);
+        let ox = nVal(cx, midX) - midX;
+        let oy = nVal(cy, midY) - midY;
+        const d = Math.hypot(ox, oy);
+        if (d > maxR && d > 0) {
+          ox = (ox / d) * maxR;
+          oy = (oy / d) * maxR;
+        }
+        jKnob.style.transform = `translate(${ox}px, ${oy}px)`;
+        joy.dx = ox / maxR;
+        joy.dy = oy / maxR;
+      }
+
+      function clearJoy() {
+        joy.active = false;
+        joy.id = null;
+        joy.dx = 0;
+        joy.dy = 0;
+        if (jKnob) jKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      if (jBase) {
+        jBase.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          const t = e.changedTouches[0];
+          joy.active = true;
+          joy.id = t.identifier;
+          updateJoy(t.clientX, t.clientY);
+        }, { passive: false });
+
+        jBase.addEventListener('touchmove', function (e) {
+          e.preventDefault();
+          if (!e.changedTouches) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === joy.id) {
+              updateJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+            }
+          }
+        }, { passive: false });
+
+        jBase.addEventListener('touchend', clearJoy);
+        jBase.addEventListener('touchcancel', clearJoy);
+      }
+
+      const orbitZone = elById('cam-orbit-zone');
+      let orbitId = null, prevOrbitX = 0, prevOrbitY = 0, mouseOrbit = false;
+
+      function orbitCamera(dx, dy) {
+        session.camYaw -= nVal(dx, 0) * 0.0072;
+        session.camPitch = Math.max(0.05, Math.min(0.55, nVal(session.camPitch, 0.22) + nVal(dy, 0) * 0.0035));
+      }
+
+      if (orbitZone) {
+        orbitZone.addEventListener('touchstart', function (e) {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          orbitId = e.changedTouches[0].identifier;
+          prevOrbitX = e.changedTouches[0].clientX;
+          prevOrbitY = e.changedTouches[0].clientY;
+        }, { passive: true });
+
+        orbitZone.addEventListener('touchmove', function (e) {
+          if (!e.changedTouches) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === orbitId) {
+              orbitCamera(t.clientX - prevOrbitX, t.clientY - prevOrbitY);
+              prevOrbitX = t.clientX;
+              prevOrbitY = t.clientY;
+            }
+          }
+        }, { passive: true });
+
+        orbitZone.addEventListener('touchend', function (e) {
+          if (!e.changedTouches) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === orbitId) orbitId = null;
+          }
+        });
+
+        orbitZone.addEventListener('mousedown', function (e) {
+          mouseOrbit = true;
+          prevOrbitX = e.clientX;
+          prevOrbitY = e.clientY;
+        });
+      }
+
+      window.addEventListener('mousemove', function (e) {
+        if (!mouseOrbit || !session.active) return;
+        orbitCamera(e.clientX - prevOrbitX, e.clientY - prevOrbitY);
+        prevOrbitX = e.clientX;
+        prevOrbitY = e.clientY;
+      });
+      window.addEventListener('mouseup', function () {
+        mouseOrbit = false;
+      });
+
+      window.addEventListener('keydown', function (e) {
+        const code = e.code;
+        keysDown[code] = true;
+
+        if (!session.active && !session.over) {
+          if (code === 'Enter' || code === 'Space') {
+            e.preventDefault();
+            startTowerLevel(progress.currentLevel);
+            return;
+          }
+        }
+
+        if (!session.active || session.paused || session.over) return;
+        if (code === 'KeyJ' || code === 'KeyZ') {
+          triggerFistOrKick('fist');
+        } else if (code === 'KeyK' || code === 'KeyX') {
+          triggerFistOrKick('kick');
+        } else if (code === 'KeyL' || code === 'KeyF') {
+          fireGun();
+        } else if (code === 'KeyG') {
+          switchGun();
+        } else if (code === 'KeyR') {
+          reloadGun();
+        } else if (code === 'KeyH') {
+          healBatman();
+        } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
+          batman.sprinting = !batman.sprinting;
+          const spBtn = elById('btn-sprint');
+          if (spBtn) spBtn.classList.toggle('on', batman.sprinting);
+          setVis('sprint-pop', batman.sprinting);
+        } else if (code === 'Space' && (batman.grounded || batman.onStairs)) {
+          batman.vy = 11.6;
+          batman.grounded = false;
+          batman.onStairs = false;
+          SFX.jump();
+        }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        keysDown[e.code] = false;
+      });
+    }
+
+    function toggleSound() {
+      SFX.muted = !SFX.muted;
+      setTxt('btn-start-sound', SFX.muted ? '🔇 SFX: OFF' : '🔊 SFX: ON');
+      setTxt('btn-hud-sound', SFX.muted ? '🔇' : '🔊');
+    }
+
+    function togglePause() {
+      if (!session.active || session.over) return;
+      session.paused = !session.paused;
+      if (session.paused) {
+        const t = elById('modal-title');
+        if (t) {
+          t.textContent = 'PAUSED';
+          t.style.color = '#facc15';
+        }
+        setTxt('modal-sub', `Level ${session.level} of 1,000 • Floor ${session.currentFloor}/${session.floorCount}`);
+        setTxt('m-lv', `${session.level}/1000`);
+        setTxt('m-pts', String(session.score));
+        setTxt('m-ko', String(session.kos));
+        const inp = elById('modal-lv-input');
+        if (inp) inp.value = String(session.level);
+        setTxt('btn-modal-main', 'RESUME');
+        setVis('modal-box', true);
+      } else {
+        setVis('modal-box', false);
+      }
+    }
+
+    // =========================================================================
+    // 5. 3D SIMULATION STEP (STAIRS, BALCONIES, FLOORS, ENEMIES & HUD)
+    // =========================================================================
+    function syncHud() {
+      const pct = Math.max(0, Math.min(100, (batman.hp / Math.max(1, batman.maxHp)) * 100));
+      const fill = elById('hud-hp-fill');
+      if (fill) fill.style.width = `${pct}%`;
+      setTxt('hud-hp-txt', `${Math.ceil(batman.hp)} / ${batman.maxHp}`);
+      setTxt('hud-flr', `${session.currentFloor}/${session.floorCount}`);
+
+      let floorFoes = 0;
+      for (let i = 0; i < enemies.length; i++) {
+        if (isEnemyVisibleOnCurrentFloor(enemies[i])) floorFoes += 1;
+      }
+      setTxt('hud-foes', String(floorFoes));
+
+      setTxt('hud-lv', `${session.level}/1000`);
+      setTxt('hud-pts', String(session.score));
+      setTxt('hud-med-txt', `MED(${batman.medkits})`);
+
+      const gunDef = GUN_TYPES[batman.gunIndex] || GUN_TYPES[0];
+      const st = batman.gunState[batman.gunIndex] || { mag: 24, reserve: 120 };
+      setTxt('hud-weapon-name', batman.reloading ? 'RELOADING...' : gunDef.name);
+      setTxt('hud-weapon-ammo', `${st.mag} / ${st.reserve}`);
+
+      let boss = null;
+      for (let i = 0; i < enemies.length; i++) {
+        const candidate = enemies[i];
+        if (candidate && candidate.kind === 'hellknight' && isEnemyVisibleOnCurrentFloor(candidate)) {
+          boss = candidate;
+          break;
+        }
+      }
+      if (boss) {
+        setVis('boss-bar', true);
+        const bp = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
+        const bFill = elById('hud-boss-fill');
+        if (bFill) bFill.style.width = `${bp}%`;
+        setTxt('hud-boss-txt', `${Math.ceil(boss.hp)} / ${boss.maxHp}`);
+      } else {
+        setVis('boss-bar', false);
+      }
+    }
+
+    function stepTower(dt) {
+      batman.invuln = Math.max(0, nVal(batman.invuln, 0) - dt);
+      batman.atkTimer = Math.max(0, nVal(batman.atkTimer, 0) - dt);
+      batman.atkCd = Math.max(0, nVal(batman.atkCd, 0) - dt);
+      batman.fireCd = Math.max(0, nVal(batman.fireCd, 0) - dt);
+      batman.muzzleTimer = Math.max(0, nVal(batman.muzzleTimer, 0) - dt);
+
+      if (batman.comboTimer > 0) {
+        batman.comboTimer = Math.max(0, batman.comboTimer - dt);
+        if (batman.comboTimer === 0) {
+          batman.combo = 0;
+          batman.atkStage = 0;
+          syncComboBadge();
+        }
+      }
+
+      if (gunHold && batman.fireCd <= 0) {
+        fireGun();
+      }
+
+      if (batman.reloading) {
+        batman.reloadTimer -= dt;
+        if (batman.reloadTimer <= 0) {
+          const gunDef = GUN_TYPES[batman.gunIndex] || GUN_TYPES[0];
+          const st = batman.gunState[batman.gunIndex];
+          if (st) {
+            const add = Math.min(gunDef.magMax - st.mag, st.reserve);
+            st.mag += add;
+            st.reserve -= add;
+          }
+          batman.reloading = false;
+          syncHud();
+        }
+      }
+
+      if (keysDown['KeyQ']) session.camYaw += 1.9 * dt;
+      if (keysDown['KeyE']) session.camYaw -= 1.9 * dt;
+
+      let ix = nVal(joy.dx, 0);
+      let iz = nVal(joy.dy, 0);
+      if (keysDown['KeyA'] || keysDown['ArrowLeft']) ix -= 1;
+      if (keysDown['KeyD'] || keysDown['ArrowRight']) ix += 1;
+      if (keysDown['KeyW'] || keysDown['ArrowUp']) iz -= 1;
+      if (keysDown['KeyS'] || keysDown['ArrowDown']) iz += 1;
+
+      const magIn = Math.hypot(ix, iz);
+      if (magIn > 1 && magIn > 0) {
+        ix /= magIn;
+        iz /= magIn;
+      }
+
+      const cy = Math.cos(session.camYaw);
+      const sy = Math.sin(session.camYaw);
+      const wx = ix * cy + iz * sy;
+      const wz = -ix * sy + iz * cy;
+      const moveSpd = batman.sprinting ? 14.2 : 9.4;
+
+      const tvx = magIn > 0.08 ? wx * moveSpd : 0;
+      const tvz = magIn > 0.08 ? wz * moveSpd : 0;
+      batman.vx += (tvx - batman.vx) * Math.min(1, dt * 14);
+      batman.vz += (tvz - batman.vz) * Math.min(1, dt * 14);
+
+      if (magIn > 0.14 && batman.atkTimer <= 0) {
+        batman.yaw = Math.atan2(-wx, -wz);
+      }
+
+      const horiz = Math.hypot(batman.vx, batman.vz);
+      if (horiz > 0.8) {
+        batman.speedRatio = Math.min(1, horiz / 13.5);
+        batman.runPhase += dt * (batman.sprinting ? 15 : 9.5);
+        batman.dustTimer -= dt;
+        if (batman.dustTimer <= 0) {
+          batman.dustTimer = batman.sprinting ? 0.1 : 0.17;
+          spawnSparks(batman.x, batman.y + 0.1, batman.z, batman.sprinting ? '#38bdf8' : 'rgba(203,213,225,0.5)', 2);
+        }
+      } else {
+        batman.speedRatio = Math.max(0, batman.speedRatio - dt * 10);
+      }
+
+      const nextX = Math.max(-TOWER_HALF_X + 1.1, Math.min(TOWER_HALF_X - 1.1, batman.x + batman.vx * dt));
+      const nextZ = Math.max(-TOWER_HALF_Z + 1.1, Math.min(TOWER_HALF_Z - 1.1, batman.z + batman.vz * dt));
+      if (!blocksXZ(nextX, batman.z, batman.y, 0.65)) batman.x = nextX;
+      if (!blocksXZ(batman.x, nextZ, batman.y, 0.65)) batman.z = nextZ;
+
+      const stairInfo = getStairStateAt(batman.x, batman.z, batman.y);
+      const floorSupportY = getSupportFloorY(batman.x, batman.z, batman.y);
+
+      if (stairInfo.active && batman.vy <= 1.2) {
+        // Keep Batman locked smoothly on the staircase or top/bottom landing so he never slips or falls
+        batman.y = stairInfo.targetY;
+        batman.vy = 0;
+        batman.grounded = true;
+        batman.onStairs = true;
+        batman.lastStairFloor = stairInfo.fromFloor;
+      } else {
+        // If just stepped off the top landing of a staircase, snap cleanly onto the upper floor deck
+        if (batman.onStairs && batman.lastStairFloor >= 0) {
+          const upperDeckY = (batman.lastStairFloor + 1) * FLOOR_HEIGHT;
+          if (batman.y >= upperDeckY - 0.65) {
+            batman.y = Math.max(batman.y, upperDeckY);
+          }
+        }
+        batman.onStairs = false;
+        batman.lastStairFloor = -1;
+        batman.vy -= 28 * dt;
+        batman.y += batman.vy * dt;
+        const activeFloorY = getSupportFloorY(batman.x, batman.z, batman.y);
+        if (batman.y <= activeFloorY) {
+          batman.y = activeFloorY;
+          batman.vy = 0;
+          batman.grounded = true;
+        } else {
+          batman.grounded = false;
+        }
+      }
+
+      const prevFlr = session.currentFloor;
+      session.currentFloor = Math.max(1, Math.min(session.floorCount, Math.floor((batman.y + 0.65) / FLOOR_HEIGHT) + 1));
+      if (session.currentFloor !== prevFlr) {
+        let countHere = 0;
+        for (let i = 0; i < enemies.length; i++) {
+          if (isEnemyVisibleOnCurrentFloor(enemies[i])) countHere += 1;
+        }
+        showBanner(`FLOOR ${session.currentFloor}/${session.floorCount} • ${countHere} ENEMIES`);
+      }
+
+      for (let i = 0; i < pickups.length; i++) {
+        const pk = pickups[i];
+        if (!pk || !pk.active || Math.abs(pk.y - batman.y) > 2.0) continue;
+        if (Math.hypot(batman.x - pk.x, batman.z - pk.z) < 1.8) {
+          pk.active = false;
+          if (pk.type === 'medkit') {
+            batman.medkits += 1;
+            batman.hp = Math.min(batman.maxHp, batman.hp + 35);
+            spawnPopup(batman.x, batman.y + 2.2, batman.z, '+1 MEDKIT', '#4ade80');
+          } else {
+            for (let g = 0; g < batman.gunState.length; g++) {
+              batman.gunState[g].reserve += 36;
+            }
+            spawnPopup(batman.x, batman.y + 2.2, batman.z, '+AMMO', '#38bdf8');
+          }
+          SFX.tone(520, 820, 0.14, 'sine', 0.12);
+          syncHud();
+        }
+      }
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        if (!b) { bullets.splice(i, 1); continue; }
+        b.life -= dt;
+        b.x += b.vx * dt;
+        b.z += b.vz * dt;
+        let stop = b.life <= 0 || Math.abs(b.x) > TOWER_HALF_X || Math.abs(b.z) > TOWER_HALF_Z;
+
+        if (!stop && b.fromPlayer) {
+          for (let e = 0; e < enemies.length; e++) {
+            const en = enemies[e];
+            if (isEnemyVisibleOnCurrentFloor(en) && Math.hypot(b.x - en.x, b.z - en.z) < 1.15 * en.scale) {
+              hitEnemy(en, b.dmg, b.vx * 0.14, b.vz * 0.14, 0.16);
+              stop = true;
+              break;
+            }
+          }
+        } else if (!stop && !b.fromPlayer) {
+          if (Math.abs(b.y - (batman.y + 1.1)) < 1.4 && Math.hypot(b.x - batman.x, b.z - batman.z) < 1.0) {
+            hitBatman(b.dmg);
+            stop = true;
+          }
+        }
+        if (stop) bullets.splice(i, 1);
+      }
+
+      let aliveCount = 0;
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        if (!en || !en.alive) continue;
+        aliveCount += 1;
+
+        en.flash = Math.max(0, nVal(en.flash, 0) - dt);
+        en.stagger = Math.max(0, nVal(en.stagger, 0) - dt);
+        en.atkAnim = Math.max(0, nVal(en.atkAnim, 0) - dt);
+        en.atkCd = Math.max(0, nVal(en.atkCd, 0) - dt);
+
+        if (Math.hypot(en.vx, en.vz) > 0.2) {
+          en.x += en.vx * dt;
+          en.z += en.vz * dt;
+          en.vx *= Math.pow(0.03, dt);
+          en.vz *= Math.pow(0.03, dt);
+        }
+
+        en.x = Math.max(-TOWER_HALF_X + 1.4, Math.min(TOWER_HALF_X - 1.4, nVal(en.x, 0)));
+        en.z = Math.max(-TOWER_HALF_Z + 1.4, Math.min(TOWER_HALF_Z - 1.4, nVal(en.z, -6)));
+
+        if (en.stagger > 0) continue;
+
+        const sameFloor = isEnemyVisibleOnCurrentFloor(en);
+        const dx = batman.x - en.x;
+        const dz = batman.z - en.z;
+        const dist = Math.hypot(dx, dz);
+        en.yaw = Math.atan2(-dx, -dz);
+
+        if (sameFloor) {
+          const ranged = en.kind === 'assassin' || en.kind === 'hellknight';
+          const stopD = ranged ? 7.2 : 2.1;
+          if (dist > stopD && dist > 0.001) {
+            const spd = en.kind === 'ghoul' ? 6.0 : (en.kind === 'knight' ? 4.2 : 4.8);
+            en.x += (dx / dist) * spd * dt;
+            en.z += (dz / dist) * spd * dt;
+            en.stride += dt * 10;
+          } else if (dist <= 2.4 && en.atkCd <= 0) {
+            en.atkCd = en.kind === 'knight' ? 1.25 : 0.95;
+            en.atkAnim = 0.25;
+            hitBatman(Math.round((en.kind === 'hellknight' ? 22 : (en.kind === 'knight' ? 18 : 13)) * en.dmgMult));
+          } else if (ranged && dist <= 13 && en.atkCd <= 0 && dist > 0.01) {
+            en.atkCd = en.kind === 'hellknight' ? 1.15 : 1.55;
+            en.atkAnim = 0.24;
+            const ux = dx / dist;
+            const uz = dz / dist;
+            bullets.push({
+              fromPlayer: false,
+              x: en.x + ux * 1.1,
+              y: en.y + 1.4,
+              z: en.z + uz * 1.1,
+              vx: ux * 21,
+              vz: uz * 21,
+              dmg: Math.round((en.kind === 'hellknight' ? 16 : 11) * en.dmgMult),
+              col: en.kind === 'hellknight' ? '#22c55e' : '#ef4444',
+              life: 1.1
+            });
+          }
+        }
+      }
+
+      if (aliveCount === 0 && !session.over) {
+        finishSession(true);
+      }
+      syncHud();
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        if (!sp) { sparks.splice(i, 1); continue; }
+        sp.life -= dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.z += sp.vz * dt;
+        sp.vy -= 14 * dt;
+        if (sp.life <= 0) sparks.splice(i, 1);
+      }
+
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const sr = rings[i];
+        if (!sr) { rings.splice(i, 1); continue; }
+        sr.life -= dt;
+        if (sr.life <= 0) rings.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pt = popups[i];
+        if (!pt) { popups.splice(i, 1); continue; }
+        pt.life -= dt;
+        pt.y += 1.6 * dt;
+        if (pt.life <= 0) popups.splice(i, 1);
+      }
+
+      session.shake = Math.max(0, nVal(session.shake, 0) - dt * 26);
+    }
+
+    // =========================================================================
+    // 6. FULL-BODY 3D RENDERER (TOWER, STAIRS, BALCONIES, BATMAN & ENEMIES)
+    // =========================================================================
+    const canvas = elById('tower-canvas');
+    const ctx = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+
+    function fitViewport() {
+      try {
+        const w = Math.max(1, nVal(window.innerWidth, 800));
+        const h = Math.max(1, nVal(window.innerHeight, 450));
+        if (canvas) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('resize', fitViewport);
+    window.addEventListener('orientationchange', fitViewport);
+
+    function drawLimb(c, x1, y1, x2, y2, thick, fill, stroke) {
+      c.save();
+      c.lineCap = 'round';
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = thick + 2.4;
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+      }
+      c.strokeStyle = fill;
+      c.lineWidth = thick;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+      c.restore();
+    }
+
+    function drawFullBodyBatman(c, sx, sy, scale, facingDir) {
+      if (!Number.isFinite(sx) || !Number.isFinite(sy) || scale < 4) return;
+      c.save();
+
+      // Ground contact shadow & ring
+      c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      c.beginPath();
+      c.ellipse(sx, sy, scale * 0.56, scale * 0.2, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = batman.sprinting ? '#38bdf8' : 'rgba(250, 204, 21, 0.75)';
+      c.lineWidth = batman.sprinting ? 2.5 : 1.6;
+      c.beginPath();
+      c.ellipse(sx, sy, scale * 0.68, scale * 0.24, 0, 0, Math.PI * 2);
+      c.stroke();
+
+      if (batman.invuln > 0 && Math.floor(batman.invuln * 18) % 2 === 0) {
+        c.globalAlpha = 0.58;
+      }
+
+      const u = scale / 34;
+      const amp = batman.speedRatio;
+      const ph = batman.runPhase;
+      const bob = amp > 0.08 ? Math.abs(Math.sin(ph)) * 4.5 * u : 0;
+      const f = facingDir >= 0 ? 1 : -1;
+
+      c.translate(sx, sy - bob);
+
+      // Flowing dark scalloped cape (1000109127_2.jpg)
+      const capeWave = Math.sin(ph) * 8 * u * (0.3 + amp);
+      c.fillStyle = '#070b14';
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-13 * u, -52 * u);
+      c.lineTo(13 * u, -52 * u);
+      c.lineTo(23 * u - f * 6 * u + capeWave, -2 * u);
+      c.quadraticCurveTo(8 * u, -11 * u, 0, -2 * u);
+      c.quadraticCurveTo(-8 * u, -11 * u, -23 * u - f * 6 * u + capeWave, -2 * u);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Full-body thighs, knees, shins & black boots
+      const hipY = -28 * u;
+      const legSwing = Math.sin(ph) * 0.8 * amp;
+      const kickLift = (batman.atkTimer > 0 && batman.atkType === 'kick')
+        ? Math.sin((1 - batman.atkTimer / Math.max(0.05, batman.atkDur)) * Math.PI) * 1.18
+        : 0;
+
+      const lkX = -5 * u + Math.sin(legSwing) * 8.5 * u;
+      const lkY = hipY + 14 * u;
+      drawLimb(c, -5 * u, hipY, lkX, lkY, 8 * u, '#64748b', '#090d16');
+      drawLimb(c, lkX, lkY, lkX, 0, 7.6 * u, '#0f172a', '#050811');
+
+      const rkX = 5 * u - Math.sin(legSwing) * 8.5 * u + f * kickLift * 18 * u;
+      const rkY = hipY + 14 * u - kickLift * 14 * u;
+      const rfX = rkX + f * kickLift * 16 * u;
+      const rfY = kickLift > 0.1 ? rkY - kickLift * 6 * u : 0;
+      drawLimb(c, 5 * u, hipY, rkX, rkY, 8.5 * u, '#94a3b8', '#090d16');
+      drawLimb(c, rkX, rkY, rfX, rfY, 8.0 * u, '#0f172a', '#050811');
+
+      // Muscular grey torso + gold-outlined bat emblem + gold utility belt
+      const torsoTop = -52 * u;
+      c.fillStyle = '#0f172a';
+      c.fillRect(-10 * u, hipY - 3 * u, 20 * u, 7 * u);
+
+      c.fillStyle = '#94a3b8';
+      c.strokeStyle = '#090d16';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-14 * u, torsoTop);
+      c.lineTo(14 * u, torsoTop);
+      c.lineTo(10 * u, hipY - 2 * u);
+      c.lineTo(-10 * u, hipY - 2 * u);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#0f172a';
+      c.fillRect(-15 * u, torsoTop - 1 * u, 30 * u, 7 * u);
+
+      c.fillStyle = '#070b14';
+      c.strokeStyle = '#facc15';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-9 * u, torsoTop + 7 * u);
+      c.lineTo(0, torsoTop + 5 * u);
+      c.lineTo(9 * u, torsoTop + 7 * u);
+      c.lineTo(6 * u, torsoTop + 12.5 * u);
+      c.lineTo(0, torsoTop + 14 * u);
+      c.lineTo(-6 * u, torsoTop + 12.5 * u);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#eab308';
+      c.fillRect(-11 * u, hipY - 5 * u, 22 * u, 5 * u);
+      c.fillStyle = '#fef08a';
+      c.fillRect(-3 * u, hipY - 5.5 * u, 6 * u, 6 * u);
+
+      // Cowl, pointed ears, white eyes & lower face/jaw
+      const headY = -61 * u;
+      c.fillStyle = '#0b1120';
+      c.beginPath();
+      c.arc(0, headY, 10.5 * u, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.moveTo(-8 * u, headY - 6 * u);
+      c.lineTo(-9.5 * u, headY - 21 * u);
+      c.lineTo(-3 * u, headY - 9 * u);
+      c.moveTo(4 * u, headY - 9 * u);
+      c.lineTo(8.5 * u, headY - 21 * u);
+      c.lineTo(9 * u, headY - 6 * u);
+      c.fill();
+
+      c.fillStyle = '#f1c29b';
+      c.fillRect(-5 * u, headY + 1 * u, 10 * u, 8 * u);
+
+      c.fillStyle = '#ffffff';
+      c.fillRect(-6 * u, headY - 2.5 * u, 4 * u, 2.2 * u);
+      c.fillRect(2 * u, headY - 2.5 * u, 4 * u, 2.2 * u);
+
+      // Arms, fist combo animation & gun muzzle flash
+      const shY = -48 * u;
+      if (batman.atkTimer > 0 && batman.atkType === 'fist') {
+        const ext = Math.sin((1 - batman.atkTimer / Math.max(0.05, batman.atkDur)) * Math.PI);
+        const fistX = f * (18 + ext * 24) * u;
+        const fistY = shY - (batman.atkStage === 4 ? 14 * ext * u : 0);
+        drawLimb(c, f * 10 * u, shY, fistX, fistY, 8 * u, '#0f172a', '#050811');
+        c.fillStyle = batman.atkStage === 4 ? '#facc15' : '#38bdf8';
+        c.beginPath();
+        c.arc(fistX, fistY, 6.5 * u, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        const armSwing = Math.sin(ph) * 9.5 * u * amp;
+        drawLimb(c, -12 * u, shY, -14 * u, shY + 16 * u + armSwing, 7 * u, '#94a3b8', '#090d16');
+        drawLimb(c, 12 * u, shY, 14 * u, shY + 16 * u - armSwing, 7 * u, '#94a3b8', '#090d16');
+        if (batman.muzzleTimer > 0) {
+          c.fillStyle = '#fef08a';
+          c.beginPath();
+          c.arc(16 * u, shY + 8 * u, 8 * u, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      c.restore();
+    }
+
+    function drawFullBodyEnemy(c, en, sx, sy, scale) {
+      if (!en || !Number.isFinite(sx) || !Number.isFinite(sy) || scale < 4) return;
+      c.save();
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      c.beginPath();
+      c.ellipse(sx, sy, scale * 0.52, scale * 0.19, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = en.kind === 'hellknight' ? 'rgba(34, 197, 94, 0.8)' : 'rgba(239, 68, 68, 0.65)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.ellipse(sx, sy, scale * 0.62, scale * 0.22, 0, 0, Math.PI * 2);
+      c.stroke();
+
+      const u = (scale / 34) * nVal(en.scale, 1);
+      const stride = Math.sin(nVal(en.stride, 0)) * 7 * u;
+      const fl = en.flash > 0;
+
+      c.translate(sx, sy);
+      if (en.stagger > 0) c.rotate(0.14);
+
+      const hipY = -26 * u;
+      const torsoTop = -52 * u;
+      const headY = -61 * u;
+
+      if (en.kind === 'assassin') {
+        c.fillStyle = fl ? '#ffffff' : '#3f1d24';
+        c.beginPath();
+        c.moveTo(-10 * u, torsoTop + 6 * u);
+        c.lineTo(-34 * u, torsoTop - 14 * u);
+        c.lineTo(-28 * u, torsoTop + 14 * u);
+        c.moveTo(10 * u, torsoTop + 6 * u);
+        c.lineTo(34 * u, torsoTop - 14 * u);
+        c.lineTo(28 * u, torsoTop + 14 * u);
+        c.fill();
+      } else if (en.kind === 'hellknight') {
+        c.fillStyle = fl ? '#ffffff' : '#991b1b';
+        c.beginPath();
+        c.moveTo(-16 * u, torsoTop);
+        c.lineTo(-20 * u, headY - 10 * u);
+        c.lineTo(20 * u, headY - 10 * u);
+        c.lineTo(16 * u, torsoTop);
+        c.lineTo(22 * u, -2 * u);
+        c.lineTo(-22 * u, -2 * u);
+        c.closePath();
+        c.fill();
+      }
+
+      const legCol = fl ? '#ffffff' : (en.kind === 'ghoul' ? '#9ca3af' : '#18181b');
+      drawLimb(c, -5 * u, hipY, -6 * u, Math.min(0, stride), 7 * u, legCol, '#050811');
+      drawLimb(c, 5 * u, hipY, 6 * u, Math.min(0, -stride), 7 * u, legCol, '#050811');
+
+      if (en.kind === 'assassin') {
+        c.fillStyle = fl ? '#ffffff' : '#1e293b';
+        c.fillRect(-13 * u, torsoTop, 26 * u, 44 * u);
+        c.fillStyle = '#ef4444';
+        c.beginPath();
+        c.arc(0, torsoTop + 9 * u, 4 * u, 0, Math.PI * 2);
+        c.fill();
+      } else if (en.kind === 'ghoul') {
+        c.fillStyle = fl ? '#ffffff' : '#9ca3af';
+        c.fillRect(-10 * u, torsoTop + 4 * u, 20 * u, 22 * u);
+      } else if (en.kind === 'knight') {
+        c.fillStyle = fl ? '#ffffff' : '#1f2937';
+        c.fillRect(-14 * u, torsoTop, 28 * u, 26 * u);
+        c.fillStyle = '#ef4444';
+        c.beginPath();
+        c.arc(0, torsoTop + 9 * u, 4.5 * u, 0, Math.PI * 2);
+        c.fill();
+      } else if (en.kind === 'hellknight') {
+        c.fillStyle = fl ? '#ffffff' : '#111827';
+        c.fillRect(-15 * u, torsoTop, 30 * u, 26 * u);
+        c.fillStyle = '#cbd5e1';
+        c.beginPath();
+        c.arc(-13 * u, torsoTop + 2 * u, 6 * u, 0, Math.PI * 2);
+        c.arc(13 * u, torsoTop + 2 * u, 6 * u, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#22c55e';
+        c.beginPath();
+        c.arc(-13 * u, torsoTop + 2 * u, 2.2 * u, 0, Math.PI * 2);
+        c.arc(13 * u, torsoTop + 2 * u, 2.2 * u, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.fillStyle = fl ? '#ffffff' : (en.kind === 'ghoul' ? '#9ca3af' : (en.kind === 'hellknight' ? '#090d16' : '#1f2937'));
+      c.beginPath();
+      c.arc(0, headY, 10 * u, 0, Math.PI * 2);
+      c.fill();
+
+      if (en.kind === 'knight' || en.kind === 'hellknight') {
+        c.beginPath();
+        c.moveTo(-7 * u, headY - 5 * u);
+        c.lineTo(-9 * u, headY - 20 * u);
+        c.lineTo(-2 * u, headY - 8 * u);
+        c.moveTo(3 * u, headY - 8 * u);
+        c.lineTo(9 * u, headY - 20 * u);
+        c.lineTo(7 * u, headY - 5 * u);
+        c.fill();
+      }
+
+      c.fillStyle = en.kind === 'hellknight' ? '#22c55e' : '#ef4444';
+      c.fillRect(-5 * u, headY - 2 * u, 3.5 * u, 2.2 * u);
+      c.fillRect(1.5 * u, headY - 2 * u, 3.5 * u, 2.2 * u);
+
+      const armCol = fl ? '#ffffff' : (en.kind === 'hellknight' ? '#991b1b' : '#27272a');
+      drawLimb(c, -13 * u, torsoTop + 5 * u, -16 * u, torsoTop + 20 * u, 7 * u, armCol, '#050811');
+      drawLimb(c, 13 * u, torsoTop + 5 * u, 16 * u, torsoTop + 20 * u, 7 * u, armCol, '#050811');
+
+      const barW = Math.max(34, 38 * u);
+      const hpRatio = Math.max(0, Math.min(1, nVal(en.hp, 1) / Math.max(1, nVal(en.maxHp, 1))));
+      const barY = headY - 22 * u;
+      c.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      c.fillRect(-barW * 0.5, barY, barW, 4.5);
+      c.fillStyle = en.kind === 'hellknight' ? '#22c55e' : '#ef4444';
+      c.fillRect(-barW * 0.5, barY, barW * hpRatio, 4.5);
+
+      c.restore();
+    }
+
+    function renderTower3D() {
+      if (!ctx || !canvas) return;
+      const w = Math.max(1, canvas.width);
+      const h = Math.max(1, canvas.height);
+
+      const shakeX = session.shake > 0 ? (Math.random() - 0.5) * session.shake * 2 : 0;
+      const shakeY = session.shake > 0 ? (Math.random() - 0.5) * session.shake * 2 : 0;
+
+      const camYaw = session.active ? session.camYaw : Math.sin(performance.now() * 0.0005) * 0.28;
+      const camX = batman.x + Math.sin(camYaw) * session.camDist;
+      const camZ = batman.z + Math.cos(camYaw) * session.camDist;
+      const camY = batman.y + 4.3 + session.camPitch * 3.5;
+
+      const horizon = h * 0.36;
+      const fov = Math.max(300, w * 0.68);
+      const cosY = Math.cos(camYaw);
+      const sinY = Math.sin(camYaw);
+
+      function project(wx, wy, wz) {
+        const dx = nVal(wx, 0) - camX;
+        const dz = nVal(wz, 0) - camZ;
+        const relX = cosY * dx - sinY * dz;
+        const relZ = -sinY * dx - cosY * dz;
+        if (!Number.isFinite(relX) || !Number.isFinite(relZ) || relZ < 0.75) return null;
+        const sx = w * 0.5 + (relX / relZ) * fov;
+        const sy = horizon - ((nVal(wy, 0) - camY) / relZ) * fov;
+        const scale = fov / relZ;
+        if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(scale)) return null;
+        return { sx, sy, scale, dist: relZ };
+      }
+
+      // Dark Gotham Tower Interior Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, '#050914');
+      bgGrad.addColorStop(0.5, '#0f172a');
+      bgGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+
+      // Render active floor deck & upper floor ceiling slab
+      const activeFloorIdx = Math.max(0, Math.min(session.floorCount - 1, session.currentFloor - 1));
+      const floorY = activeFloorIdx * FLOOR_HEIGHT;
+      const ceilY = floorY + FLOOR_HEIGHT;
+
+      const tileStep = 4;
+      for (let gx = -TOWER_HALF_X; gx < TOWER_HALF_X; gx += tileStep) {
+        for (let gz = -TOWER_HALF_Z; gz < TOWER_HALF_Z; gz += tileStep) {
+          const p1 = project(gx, floorY, gz);
+          const p2 = project(gx + tileStep, floorY, gz);
+          const p3 = project(gx + tileStep, floorY, gz + tileStep);
+          const p4 = project(gx, floorY, gz + tileStep);
+          if (!p1 || !p2 || !p3 || !p4) continue;
+
+          const checker = ((Math.round(gx / tileStep) + Math.round(gz / tileStep)) & 1) === 0;
+          ctx.fillStyle = checker ? '#1e293b' : '#162032';
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.lineTo(p3.sx, p3.sy);
+          ctx.lineTo(p4.sx, p4.sy);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Outer 3D Tower Perimeter Walls & Neon Floor Trim
+      const wallCornersBot = [
+        project(-TOWER_HALF_X, floorY, -TOWER_HALF_Z),
+        project(TOWER_HALF_X, floorY, -TOWER_HALF_Z),
+        project(TOWER_HALF_X, floorY, TOWER_HALF_Z),
+        project(-TOWER_HALF_X, floorY, TOWER_HALF_Z)
+      ];
+      const wallCornersTop = [
+        project(-TOWER_HALF_X, ceilY, -TOWER_HALF_Z),
+        project(TOWER_HALF_X, ceilY, -TOWER_HALF_Z),
+        project(TOWER_HALF_X, ceilY, TOWER_HALF_Z),
+        project(-TOWER_HALF_X, ceilY, TOWER_HALF_Z)
+      ];
+
+      if (wallCornersBot[0] && wallCornersBot[1] && wallCornersBot[2] && wallCornersBot[3]) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(wallCornersBot[0].sx, wallCornersBot[0].sy);
+        ctx.lineTo(wallCornersBot[1].sx, wallCornersBot[1].sy);
+        ctx.lineTo(wallCornersBot[2].sx, wallCornersBot[2].sy);
+        ctx.lineTo(wallCornersBot[3].sx, wallCornersBot[3].sy);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Vertical corner columns
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 2;
+        for (let c = 0; c < 4; c++) {
+          if (wallCornersTop[c]) {
+            ctx.beginPath();
+            ctx.moveTo(wallCornersBot[c].sx, wallCornersBot[c].sy);
+            ctx.lineTo(wallCornersTop[c].sx, wallCornersTop[c].sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Render connecting 3D staircases (sidi) with bottom & top landings and side rails
+      for (let i = 0; i < stairsList.length; i++) {
+        const st = stairsList[i];
+        if (Math.abs(st.yStart - batman.y) > FLOOR_HEIGHT * 1.6) continue;
+
+        // Bottom & top landing pads
+        const pads = [
+          { zA: st.zBottomLanding, zB: st.zLow, yP: st.yStart },
+          { zA: st.zHigh, zB: st.zTopLanding, yP: st.yEnd }
+        ];
+        for (let lp = 0; lp < pads.length; lp++) {
+          const pad = pads[lp];
+          const p1 = project(st.minX, pad.yP, pad.zA);
+          const p2 = project(st.maxX, pad.yP, pad.zA);
+          const p3 = project(st.maxX, pad.yP, pad.zB);
+          const p4 = project(st.minX, pad.yP, pad.zB);
+          if (p1 && p2 && p3 && p4) {
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.lineTo(p3.sx, p3.sy);
+            ctx.lineTo(p4.sx, p4.sy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        for (let s = 0; s < st.stepCount; s++) {
+          const t0 = s / st.stepCount;
+          const t1 = (s + 1) / st.stepCount;
+          const z0 = st.zLow + (st.zHigh - st.zLow) * t0;
+          const z1 = st.zLow + (st.zHigh - st.zLow) * t1;
+          const yStep = st.yStart + (st.yEnd - st.yStart) * t1;
+
+          const q1 = project(st.minX, yStep, z0);
+          const q2 = project(st.maxX, yStep, z0);
+          const q3 = project(st.maxX, yStep, z1);
+          const q4 = project(st.minX, yStep, z1);
+          if (!q1 || !q2 || !q3 || !q4) continue;
+
+          ctx.fillStyle = s % 2 === 0 ? '#475569' : '#64748b';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(q1.sx, q1.sy);
+          ctx.lineTo(q2.sx, q2.sy);
+          ctx.lineTo(q3.sx, q3.sy);
+          ctx.lineTo(q4.sx, q4.sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Left & right side stringer rails along the staircase
+        const rL1 = project(st.minX, st.yStart + 0.9, st.zLow);
+        const rL2 = project(st.minX, st.yEnd + 0.9, st.zHigh);
+        const rR1 = project(st.maxX, st.yStart + 0.9, st.zLow);
+        const rR2 = project(st.maxX, st.yEnd + 0.9, st.zHigh);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        if (rL1 && rL2) {
+          ctx.beginPath();
+          ctx.moveTo(rL1.sx, rL1.sy);
+          ctx.lineTo(rL2.sx, rL2.sy);
+          ctx.stroke();
+        }
+        if (rR1 && rR2) {
+          ctx.beginPath();
+          ctx.moveTo(rR1.sx, rR1.sy);
+          ctx.lineTo(rR2.sx, rR2.sy);
+          ctx.stroke();
+        }
+      }
+
+      // Render upper balconies with glowing railings
+      for (let i = 0; i < balconies.length; i++) {
+        const b = balconies[i];
+        if (Math.abs(b.y - batman.y) > FLOOR_HEIGHT * 2) continue;
+        const r1 = project(b.minX, b.y + 1.1, b.maxZ);
+        const r2 = project(b.maxX, b.y + 1.1, b.maxZ);
+        if (r1 && r2) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(r1.sx, r1.sy);
+          ctx.lineTo(r2.sx, r2.sy);
+          ctx.stroke();
+        }
+      }
+
+      const queue = [];
+
+      for (let i = 0; i < interiorWalls.length; i++) {
+        const iw = interiorWalls[i];
+        if (Math.abs(iw.y - batman.y) > FLOOR_HEIGHT * 1.8) continue;
+        const cx = (iw.minX + iw.maxX) * 0.5;
+        const cz = (iw.minZ + iw.maxZ) * 0.5;
+        const p = project(cx, iw.y, cz);
+        if (p) queue.push({ dist: p.dist, kind: 'wall', p, iw });
+      }
+
+      for (let i = 0; i < crates.length; i++) {
+        const cr = crates[i];
+        if (!cr || cr.broken || Math.abs(cr.y - batman.y) > FLOOR_HEIGHT * 1.8) continue;
+        const p = project(cr.x, cr.y, cr.z);
+        if (p) queue.push({ dist: p.dist, kind: 'crate', p, cr });
+      }
+
+      for (let i = 0; i < pickups.length; i++) {
+        const pk = pickups[i];
+        if (!pk || !pk.active || Math.abs(pk.y - batman.y) > FLOOR_HEIGHT * 1.8) continue;
+        const p = project(pk.x, pk.y + 0.3, pk.z);
+        if (p) queue.push({ dist: p.dist, kind: 'pickup', p, pk });
+      }
+
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        if (!isEnemyVisibleOnCurrentFloor(en)) continue;
+        const p = project(en.x, en.y, en.z);
+        if (p) queue.push({ dist: p.dist, kind: 'enemy', p, en });
+      }
+
+      const heroP = project(batman.x, batman.y, batman.z);
+      if (heroP) {
+        const dir = Math.sin(batman.yaw - camYaw) <= 0 ? 1 : -1;
+        queue.push({ dist: heroP.dist, kind: 'batman', p: heroP, facing: dir });
+      }
+
+      queue.sort(function (a, b) { return b.dist - a.dist; });
+
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        const { sx, sy, scale } = item.p;
+
+        if (item.kind === 'wall') {
+          const ww = Math.max(12, (item.iw.maxX - item.iw.minX) * scale * 0.55);
+          const wh = item.iw.h * scale * 0.65;
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(sx - ww * 0.5, sy - wh, ww, wh);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(sx - ww * 0.5, sy - wh, ww, wh);
+        } else if (item.kind === 'crate') {
+          const cw = item.cr.w * scale * 0.6;
+          const ch = item.cr.h * scale * 0.6;
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(sx - cw * 0.5, sy - ch, cw, ch);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(sx - cw * 0.5, sy - ch, cw, ch);
+        } else if (item.kind === 'pickup') {
+          const ps = Math.max(8, 0.75 * scale);
+          ctx.fillStyle = item.pk.type === 'medkit' ? '#22c55e' : '#38bdf8';
+          ctx.fillRect(sx - ps * 0.5, sy - ps, ps, ps * 0.7);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(sx - ps * 0.5, sy - ps, ps, ps * 0.7);
+        } else if (item.kind === 'enemy') {
+          drawFullBodyEnemy(ctx, item.en, sx, sy, scale);
+        } else if (item.kind === 'batman') {
+          drawFullBodyBatman(ctx, sx, sy, scale, item.facing);
+        }
+      }
+
+      for (let i = 0; i < rings.length; i++) {
+        const sr = rings[i];
+        const p = project(sr.x, sr.y, sr.z);
+        if (p) {
+          ctx.save();
+          ctx.strokeStyle = sr.col;
+          ctx.globalAlpha = Math.max(0, sr.life / Math.max(0.01, sr.maxLife));
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.ellipse(p.sx, p.sy, sr.rad * p.scale * 0.55, sr.rad * p.scale * 0.25, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      for (let i = 0; i < bullets.length; i++) {
+        const b = bullets[i];
+        const p = project(b.x, b.y, b.z);
+        if (p) {
+          ctx.fillStyle = b.col;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, Math.max(3, 0.22 * p.scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        const p = project(sp.x, sp.y, sp.z);
+        if (p) {
+          ctx.fillStyle = sp.col;
+          ctx.fillRect(p.sx - sp.sz * 0.5, p.sy - sp.sz * 0.5, sp.sz, sp.sz);
+        }
+      }
+
+      for (let i = 0; i < popups.length; i++) {
+        const pt = popups[i];
+        const p = project(pt.x, pt.y, pt.z);
+        if (p) {
+          ctx.fillStyle = pt.col;
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.txt, p.sx, p.sy);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. 60FPS ANIMATION LOOP & SAFE STARTUP
+    // =========================================================================
+    let lastStamp = performance.now();
+    let loopStarted = false;
+
+    function loopFrame(now) {
+      try {
+        const cur = nVal(now, performance.now());
+        const dt = Math.max(0.001, Math.min(0.05, nVal((cur - lastStamp) / 1000, 0.016)));
+        lastStamp = cur;
+
+        sanitizeNumbers();
+
+        if (session.active && !session.paused && !session.over) {
+          if (session.freeze > 0) {
+            session.freeze = Math.max(0, session.freeze - dt);
+          } else {
+            stepTower(dt);
+          }
+        }
+
+        renderTower3D();
+      } catch (e) {
+        sanitizeNumbers();
+      }
+      window.requestAnimationFrame(loopFrame);
+    }
+
+    function initTowerGame() {
+      try {
+        wireControls();
+        loadProgress();
+        buildGothamTower(progress.currentLevel);
+        spawnTowerEnemies(progress.currentLevel);
+        fitViewport();
+        syncHud();
+        renderTower3D();
+      } catch (e) {}
+
+      if (!loopStarted) {
+        loopStarted = true;
+        lastStamp = performance.now();
+        window.requestAnimationFrame(loopFrame);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initTowerGame, { once: true });
+    } else {
+      initTowerGame();
+    }
+    window.addEventListener('load', initTowerGame, { once: true });
+  </script>
+</body>
+</html>
