@@ -431,6 +431,8 @@ loader.load(
 
   function (error) {
     console.error('Batman model loading failed:', error);
+    document.getElementById('mission').textContent =
+  'BATMAN LOAD ERROR: ' + error.message;
     document.querySelector('#loading p').textContent =
       'Batman model loading failed!';
   }
