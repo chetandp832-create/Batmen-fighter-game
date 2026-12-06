@@ -346,7 +346,7 @@ batman.position.set(0, 0, 0);
 scene.add(batman);
 
 // CAMERA POSITION
-// GTA STYLE SMOOTH THIRD PERSON CAMERA
+// GTA STYLE ADVANCED CAMERA
 
 let cameraAngle = 0;
 let cameraDistance = 8;
@@ -359,13 +359,13 @@ let cameraDragging = false;
 let lastTouchX = 0;
 let lastTouchY = 0;
 
-const cameraSensitivity = 0.006;
+const cameraSensitivity = 0.018;
+const verticalSensitivity = 0.035;
 
-// SMOOTH CAMERA UPDATE
 function updateCamera() {
 
-  cameraAngle += (targetAngle - cameraAngle) * 0.12;
-  cameraHeight += (targetHeight - cameraHeight) * 0.12;
+  cameraAngle += (targetAngle - cameraAngle) * 0.22;
+  cameraHeight += (targetHeight - cameraHeight) * 0.22;
 
   const targetX = batman.position.x;
   const targetZ = batman.position.z;
@@ -378,9 +378,9 @@ function updateCamera() {
 
   const desiredY = batman.position.y + cameraHeight;
 
-  camera.position.x += (desiredX - camera.position.x) * 0.12;
-  camera.position.y += (desiredY - camera.position.y) * 0.12;
-  camera.position.z += (desiredZ - camera.position.z) * 0.12;
+  camera.position.x += (desiredX - camera.position.x) * 0.22;
+  camera.position.y += (desiredY - camera.position.y) * 0.22;
+  camera.position.z += (desiredZ - camera.position.z) * 0.22;
 
   camera.lookAt(
     targetX,
@@ -390,15 +390,23 @@ function updateCamera() {
 }
 
 // TOUCH CAMERA CONTROL
+
+renderer.domElement.style.touchAction = "none";
+
 renderer.domElement.addEventListener("pointerdown", e => {
+
   if (e.clientX > window.innerWidth * 0.4) {
+
     cameraDragging = true;
+
     lastTouchX = e.clientX;
     lastTouchY = e.clientY;
+
+    renderer.domElement.setPointerCapture(e.pointerId);
   }
 });
 
-window.addEventListener("pointermove", e => {
+renderer.domElement.addEventListener("pointermove", e => {
 
   if (!cameraDragging) return;
 
@@ -406,27 +414,31 @@ window.addEventListener("pointermove", e => {
   const dy = e.clientY - lastTouchY;
 
   targetAngle -= dx * cameraSensitivity;
+  targetHeight -= dy * verticalSensitivity;
 
-  targetHeight -= dy * 0.015;
-
-  targetHeight = Math.max(1.5, Math.min(8, targetHeight));
+  targetHeight = Math.max(1.2, Math.min(12, targetHeight));
 
   lastTouchX = e.clientX;
   lastTouchY = e.clientY;
 });
 
-window.addEventListener("pointerup", () => {
+function stopCameraDrag() {
   cameraDragging = false;
-});
+}
 
-window.addEventListener("pointercancel", () => {
-  cameraDragging = false;
-});
+renderer.domElement.addEventListener("pointerup", stopCameraDrag);
+renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
 
 // ZOOM CONTROL
+
 renderer.domElement.addEventListener("wheel", e => {
+
   cameraDistance += e.deltaY * 0.01;
-  cameraDistance = Math.max(4, Math.min(15, cameraDistance));
+
+  cameraDistance = Math.max(
+    4,
+    Math.min(18, cameraDistance)
+  );
 });
 
 // MOVEMENT
