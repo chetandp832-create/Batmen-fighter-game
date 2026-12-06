@@ -272,79 +272,6 @@ for (let x = -140; x <= 140; x += 40) {
   }
 }
 
-// BATMAN CHARACTER
-const batman = new THREE.Group();
-
-const black = new THREE.MeshStandardMaterial({
-  color: 0x090d16,
-  roughness: 0.75
-});
-
-const dark = new THREE.MeshStandardMaterial({
-  color: 0x202b3b
-});
-
-// BODY
-const body = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.55, 0.7, 1.5, 10),
-  black
-);
-body.position.y = 1.4;
-batman.add(body);
-
-// HEAD
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.42, 12, 12),
-  black
-);
-head.position.y = 2.45;
-batman.add(head);
-
-// CAPE
-const cape = new THREE.Mesh(
-  new THREE.BoxGeometry(1.5, 1.8, 0.15),
-  black
-);
-cape.position.set(0, 1.25, 0.5);
-batman.add(cape);
-
-// BATMAN EARS
-for (const side of [-1, 1]) {
-  const ear = new THREE.Mesh(
-    new THREE.ConeGeometry(0.13, 0.45, 5),
-    black
-  );
-
-  ear.position.set(side * 0.24, 2.9, 0);
-  batman.add(ear);
-}
-
-// ARMS
-for (const side of [-1, 1]) {
-  const arm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.2, 1.1, 8),
-    dark
-  );
-
-  arm.position.set(side * 0.72, 1.4, 0);
-  arm.rotation.z = side * -0.15;
-  batman.add(arm);
-}
-
-// LEGS
-for (const side of [-1, 1]) {
-  const leg = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.2, 1, 8),
-    black
-  );
-
-  leg.position.set(side * 0.27, 0.45, 0);
-  batman.add(leg);
-}
-
-batman.position.set(0, 0, 0);
-scene.add(batman);
-
 // CAMERA POSITION
 // GTA STYLE ADVANCED CAMERA
 
@@ -441,6 +368,152 @@ renderer.domElement.addEventListener("wheel", e => {
   );
 });
 
+  // ADVANCED BATMAN CHARACTER MODEL
+
+const batman = new THREE.Group();
+
+const blackSuit = new THREE.MeshStandardMaterial({
+  color: 0x171923,
+  roughness: 0.65,
+  metalness: 0.25
+});
+
+const darkCape = new THREE.MeshStandardMaterial({
+  color: 0x080b16,
+  roughness: 0.9,
+  side: THREE.DoubleSide
+});
+
+const armor = new THREE.MeshStandardMaterial({
+  color: 0x303747,
+  roughness: 0.45,
+  metalness: 0.35
+});
+
+const skin = new THREE.MeshStandardMaterial({
+  color: 0xc6b5a5
+});
+
+const yellow = new THREE.MeshStandardMaterial({
+  color: 0xe5b52b,
+  metalness: 0.4
+});
+
+function addBatmanPart(geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  batman.add(mesh);
+  return mesh;
+}
+
+// BODY ARMOR
+addBatmanPart(
+  new THREE.CylinderGeometry(0.48, 0.38, 1.15, 12),
+  blackSuit, 0, 1.55, 0
+);
+
+// CHEST ARMOR
+addBatmanPart(
+  new THREE.BoxGeometry(0.72, 0.55, 0.18),
+  armor, 0, 1.85, -0.22
+);
+
+// BAT SYMBOL
+addBatmanPart(
+  new THREE.BoxGeometry(0.34, 0.09, 0.035),
+  yellow, 0, 1.92, -0.325
+);
+
+// BELT
+addBatmanPart(
+  new THREE.CylinderGeometry(0.4, 0.4, 0.16, 12),
+  yellow, 0, 1.05, 0
+);
+
+// HEAD
+addBatmanPart(
+  new THREE.SphereGeometry(0.29, 16, 16),
+  blackSuit, 0, 2.35, 0
+);
+
+// FACE MASK
+addBatmanPart(
+  new THREE.BoxGeometry(0.38, 0.16, 0.32),
+  blackSuit, 0, 2.25, -0.12
+);
+
+// BATMAN EARS
+const earGeometry = new THREE.ConeGeometry(0.09, 0.42, 4);
+
+addBatmanPart(earGeometry, blackSuit, -0.17, 2.68, 0);
+addBatmanPart(earGeometry, blackSuit, 0.17, 2.68, 0);
+
+// CAPE
+const cape = addBatmanPart(
+  new THREE.ConeGeometry(1.0, 2.35, 5, 1, true),
+  darkCape, 0, 1.35, 0.55
+);
+
+cape.rotation.x = Math.PI / 2;
+
+// LEFT AND RIGHT ARMS
+for (const side of [-1, 1]) {
+
+  const arm = addBatmanPart(
+    new THREE.CylinderGeometry(0.13, 0.17, 0.85, 10),
+    blackSuit,
+    side * 0.53,
+    1.55,
+    0
+  );
+
+  arm.rotation.z = side * -0.12;
+
+  addBatmanPart(
+    new THREE.SphereGeometry(0.16, 10, 10),
+    armor,
+    side * 0.58,
+    1.08,
+    0
+  );
+
+  // HANDS
+  addBatmanPart(
+    new THREE.SphereGeometry(0.12, 10, 10),
+    blackSuit,
+    side * 0.58,
+    0.94,
+    0
+  );
+}
+
+// LEGS
+for (const side of [-1, 1]) {
+
+  addBatmanPart(
+    new THREE.CylinderGeometry(0.19, 0.15, 0.78, 10),
+    blackSuit,
+    side * 0.21,
+    0.55,
+    0
+  );
+
+  // BOOTS
+  addBatmanPart(
+    new THREE.BoxGeometry(0.3, 0.25, 0.42),
+    armor,
+    side * 0.21,
+    0.12,
+    -0.08
+  );
+}
+
+// ADD BATMAN TO CITY
+batman.position.set(0, 0, 0);
+scene.add(batman);
+  
 // MOVEMENT
 let moveX = 0;
 let moveY = 0;
