@@ -408,7 +408,11 @@ loader.load(
     model.position.y = -box.min.y * scale;
 
     batman.add(model);
-
+   document.getElementById('mission').textContent =
+  'BATMAN LOADED! Size: ' +
+  size.x.toFixed(2) + ' x ' +
+  size.y.toFixed(2) + ' x ' +
+  size.z.toFixed(2);
     // Animations
     if (gltf.animations.length > 0) {
       batmanMixer = new THREE.AnimationMixer(model);
